@@ -1,15 +1,23 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "./supabaseClient";
+import { db } from "./db";
 import { SITE_URL } from "./siteUrl";
 
 /**
  * useAuth
  * -------
- * Wraps Supabase Auth + the linked `profiles` row (role, entreprise_id).
- * The profile row is created automatically by the `handle_new_user` trigger
- * (see supabase/migrations/0001_init_schema_roles_rls.sql) the moment a
- * new account is created via signUp().
+ * Wraps Neon Auth + the linked `profiles` row (role, entreprise_id).
+ * The profile row is created by the `handle_new_user` trigger, fired by the
+ * `ensure_profile()` RPC (see neon/01_neon_bridge.sql) the first time a
+ * session appears for an account (sign-up, magic link, invitation).
  */
+
+// Métadonnées saisies à l'inscription (entreprise, nom) en attente de la
+// création du profil — conservées en sessionStorage au cas où la page
+// serait rechargée entre-temps.
+const PENDING_KEY = "maboite.pendingSignup";
+const readPending = () => {
+  try { return JSON.parse(sessionStorage.getItem(PENDING_KEY) || "null"); } catch { return null; }
+};
 export function useAuth() {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -17,7 +25,13 @@ export function useAuth() {
 
   const loadProfile = useCallback(async (userId) => {
     if (!userId) { setProfile(null); return; }
-    const { data, error } = await supabase
+    const pending = readPending();
+    await db.rpc("ensure_profile", {
+      p_nom_complet: pending?.nomComplet || null,
+      p_entreprise_nom: pending?.entrepriseNom || null,
+    });
+    sessionStorage.removeItem(PENDING_KEY);
+    const { data, error } = await db
       .from("profiles")
       .select("id, entreprise_id, nom_complet, email, role, entreprises(*)")
       .eq("id", userId)
@@ -26,12 +40,12 @@ export function useAuth() {
   }, []);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    db.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       loadProfile(session?.user?.id).finally(() => setLoading(false));
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = db.auth.onAuthStateChange((_event, session) => {
       setSession(session);
       loadProfile(session?.user?.id);
     });
@@ -39,31 +53,47 @@ export function useAuth() {
     return () => listener.subscription.unsubscribe();
   }, [loadProfile]);
 
+  // Le SDK Neon ne notifie onAuthStateChange que les AUTRES onglets :
+  // après une action dans cet onglet, on relit la session nous-mêmes.
+  const syncSession = useCallback(async () => {
+    const { data: { session } } = await db.auth.getSession();
+    setSession(session);
+    await loadProfile(session?.user?.id);
+  }, [loadProfile]);
+
   const signIn = async (email, password) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await db.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+    if (!error) await syncSession();
     return { error };
   };
 
   const signInWithOtp = async (email) => {
-    const { error } = await supabase.auth.signInWithOtp({
+    const { error } = await db.auth.signInWithOtp({
       email,
       options: { shouldCreateUser: false, emailRedirectTo: SITE_URL },
     });
     return { error };
   };
 
-  // entrepriseNom / nomComplet are passed to the `handle_new_user` trigger via
-  // raw_user_meta_data — they seed the new entreprise + profile rows.
+  // entrepriseNom / nomComplet sont transmis à ensure_profile() -> trigger
+  // handle_new_user : ils servent à créer l'entreprise et le profil.
   const signUp = async (email, password, entrepriseNom, nomComplet) => {
-    const { error } = await supabase.auth.signUp({
+    sessionStorage.setItem(PENDING_KEY, JSON.stringify({ entrepriseNom, nomComplet }));
+    const { error } = await db.auth.signUp({
       email,
       password,
-      options: { data: { entreprise_nom: entrepriseNom, nom_complet: nomComplet } },
+      options: { data: { name: nomComplet || email } },
     });
+    if (error) sessionStorage.removeItem(PENDING_KEY);
+    else await syncSession();
     return { error };
   };
 
-  const signOut = () => supabase.auth.signOut();
+  const signOut = async () => {
+    await db.auth.signOut();
+    setSession(null);
+    setProfile(null);
+  };
 
   return { session, profile, loading, signIn, signUp, signInWithOtp, signOut, refreshProfile: () => loadProfile(session?.user?.id) };
 }

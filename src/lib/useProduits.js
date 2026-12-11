@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "./supabaseClient";
+import { db } from "./db";
 
 export function useProduits(entrepriseId) {
   const [produits, setProduits] = useState([]);
@@ -7,7 +7,7 @@ export function useProduits(entrepriseId) {
 
   const load = useCallback(async () => {
     if (!entrepriseId) return;
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from("produits")
       .select("*")
       .eq("entreprise_id", entrepriseId)
@@ -28,9 +28,9 @@ export function useProduits(entrepriseId) {
       prix_ht: Number(form.prixHT), tva: Number(form.tva),
     };
     if (form.id) {
-      await supabase.from("produits").update(row).eq("id", form.id);
+      await db.from("produits").update(row).eq("id", form.id);
     } else {
-      await supabase.from("produits").insert(row);
+      await db.from("produits").insert(row);
     }
     await load();
   };

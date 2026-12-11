@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { supabase } from "./supabaseClient";
+import { db } from "./db";
 
 let audioCtx = null;
 
@@ -48,7 +48,7 @@ export function useNotifications(userId, entrepriseId) {
 
   const load = useCallback(async () => {
     if (!userId) { setChargement(false); return; }
-    const { data } = await supabase
+    const { data } = await db
       .from("notifications")
       .select("*")
       .eq("destinataire_user_id", userId)
@@ -62,7 +62,7 @@ export function useNotifications(userId, entrepriseId) {
 
   useEffect(() => {
     if (!userId) return;
-    const channel = supabase
+    const channel = db
       .channel("notifs-" + userId)
       .on(
         "postgres_changes",
@@ -79,12 +79,12 @@ export function useNotifications(userId, entrepriseId) {
         }
       )
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    return () => { db.removeChannel(channel); };
   }, [userId]);
 
   const marquerLues = async (ids) => {
     if (!ids || ids.length === 0) return;
-    await supabase.from("notifications").update({ lu: true }).in("id", ids);
+    await db.from("notifications").update({ lu: true }).in("id", ids);
     setNotifications((prev) => prev.map((n) => (ids.includes(n.id) ? { ...n, lu: true } : n)));
   };
 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "./lib/useAuth";
-import { isSupabaseConfigured, supabase } from "./lib/supabaseClient";
+import { db, isDbConfigured } from "./lib/db";
 import { useClients } from "./lib/useClients";
 import { useProduits } from "./lib/useProduits";
 import { useDevis } from "./lib/useDevis";
@@ -147,8 +147,8 @@ export default function App() {
     if (!online || !entrepriseId) return;
     (async () => {
       const { synced, failed } = await flushQueue({
-        saveClient: (row) => supabase.from("clients").insert(row),
-        saveDepense: (row) => supabase.from("depenses").insert(row),
+        saveClient: (row) => db.from("clients").insert(row),
+        saveDepense: (row) => db.from("depenses").insert(row),
         enregistrerPaiement: enregistrerPaiementDepuisFile,
       });
       setPendingCount(queueLength());
@@ -176,7 +176,7 @@ export default function App() {
   const { prestataires, liens: liensPrestataires, taches, loading: loadingPrestataires, savePrestataire, deletePrestataire, affecterPrestataire, detacherPrestataire, saveTache, deleteTache, inviterPrestataire, renvoyerInvitationPrestataire } = usePrestataires(entrepriseId, userId);
   const { fichiers: fichiersProjets, loading: loadingFichiers, uploadFichier, supprimerFichier } = useFichiersProjets(entrepriseId, userId);
 
-  if (!isSupabaseConfigured) {
+  if (!isDbConfigured) {
     return (
       <>
         <GlobalStyles />
@@ -184,9 +184,9 @@ export default function App() {
           <div style={{ maxWidth: 420, textAlign: "center", padding: 24 }}>
             <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 20, marginBottom: 12 }}>Configuration manquante</div>
             <p style={{ color: "#B9BFCF", lineHeight: 1.7, fontSize: 13.5 }}>
-              Les variables <code>VITE_SUPABASE_URL</code> et <code>VITE_SUPABASE_ANON_KEY</code> ne sont pas définies.
+              Les variables <code>VITE_NEON_AUTH_URL</code> et <code>VITE_NEON_DATA_API_URL</code> ne sont pas définies.
               Sur Vercel : <b>Project Settings → Environment Variables</b>, ajoutez les deux valeurs
-              (Project Settings → API dans Supabase), puis relancez un déploiement (<b>Redeploy</b>).
+              (fournies par l'intégration Neon), puis relancez un déploiement (<b>Redeploy</b>).
             </p>
           </div>
         </FullscreenMessage>

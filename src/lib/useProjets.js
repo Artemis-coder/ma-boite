@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "./supabaseClient";
+import { db } from "./db";
 
 function mapRow(p) {
   return {
@@ -19,7 +19,7 @@ export function useProjets(entrepriseId) {
 
   const load = useCallback(async () => {
     if (!entrepriseId) return;
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from("projets")
       .select("*")
       .eq("entreprise_id", entrepriseId)
@@ -37,9 +37,9 @@ export function useProjets(entrepriseId) {
     };
     let error;
     if (form.id) {
-      ({ error } = await supabase.from("projets").update(row).eq("id", form.id));
+      ({ error } = await db.from("projets").update(row).eq("id", form.id));
     } else {
-      ({ error } = await supabase.from("projets").insert(row));
+      ({ error } = await db.from("projets").insert(row));
     }
     if (!error) await load();
     return { error };
@@ -48,13 +48,13 @@ export function useProjets(entrepriseId) {
   const changerStatut = async (projetId, statut) => {
     const patch = { statut };
     if (statut === "Terminé") patch.termine_le = new Date().toISOString().slice(0, 10);
-    const { error } = await supabase.from("projets").update(patch).eq("id", projetId);
+    const { error } = await db.from("projets").update(patch).eq("id", projetId);
     if (!error) await load();
     return { error };
   };
 
   const deleteProjet = async (projetId) => {
-    const { error } = await supabase.from("projets").delete().eq("id", projetId);
+    const { error } = await db.from("projets").delete().eq("id", projetId);
     if (!error) await load();
     return { error };
   };

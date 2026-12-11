@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "./supabaseClient";
+import { db } from "./db";
 
 function mapRow(e) {
   return {
@@ -32,7 +32,7 @@ export function useEntreprise(entrepriseId) {
 
   const load = useCallback(async () => {
     if (!entrepriseId) return;
-    const { data, error } = await supabase.from("entreprises").select("*").eq("id", entrepriseId).single();
+    const { data, error } = await db.from("entreprises").select("*").eq("id", entrepriseId).single();
     if (error) {
       // eslint-disable-next-line no-console
       console.error("Facturo: échec du chargement de l'entreprise —", error.message);
@@ -47,13 +47,13 @@ export function useEntreprise(entrepriseId) {
   useEffect(() => { load(); }, [load]);
 
   const saveProfil = async (form) => {
-    const { data: curr } = await supabase.from("entreprises").select("preferences").eq("id", entrepriseId).single();
+    const { data: curr } = await db.from("entreprises").select("preferences").eq("id", entrepriseId).single();
     const updatedPreferences = {
       ...(curr?.preferences || {}),
       email: form.email || "",
     };
 
-    const { error } = await supabase.from("entreprises").update({
+    const { error } = await db.from("entreprises").update({
       nom: form.nom,
       telephone: form.tel,
       rccm: form.rccm,
@@ -71,8 +71,8 @@ export function useEntreprise(entrepriseId) {
   };
 
   const saveParametres = async (form) => {
-    const { data: curr } = await supabase.from("entreprises").select("preferences").eq("id", entrepriseId).single();
-    const { error } = await supabase.from("entreprises").update({
+    const { data: curr } = await db.from("entreprises").select("preferences").eq("id", entrepriseId).single();
+    const { error } = await db.from("entreprises").update({
       tva_defaut: Number(form.tvaDefaut),
       prefixe_facture: form.prefixeFacture,
       prefixe_devis: form.prefixeDevis,
@@ -90,18 +90,18 @@ export function useEntreprise(entrepriseId) {
     return { error: null };
   };
 
-  // Upload direct dans Supabase Storage (bucket "logos", dossier = entreprise_id)
+  // Upload dans Neon Object Storage (via /api/storage) (bucket "logos", dossier = entreprise_id)
   // puis mise à jour de entreprises.logo_url — le logo est ensuite visible
   // partout où `entreprise.logoUrl` est utilisé, sans rechargement manuel.
   const uploadLogo = async (file) => {
     const ext = file.name.split(".").pop();
     const path = `${entrepriseId}/logo.${ext}`;
-    const { error: upError } = await supabase.storage.from("logos").upload(path, file, { upsert: true, cacheControl: "3600" });
+    const { error: upError } = await db.storage.from("logos").upload(path, file, { upsert: true, cacheControl: "3600" });
     if (upError) return { error: upError };
-    const { data } = supabase.storage.from("logos").getPublicUrl(path);
+    const { data } = db.storage.from("logos").getPublicUrl(path);
     // Cache-buster pour forcer le rafraîchissement immédiat de l'image affichée.
     const url = `${data.publicUrl}?t=${Date.now()}`;
-    const { error } = await supabase.from("entreprises").update({ logo_url: url }).eq("id", entrepriseId);
+    const { error } = await db.from("entreprises").update({ logo_url: url }).eq("id", entrepriseId);
     if (!error) await load();
     return { error };
   };

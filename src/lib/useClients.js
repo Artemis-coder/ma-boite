@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "./supabaseClient";
+import { db } from "./db";
 import { cacheGet, cacheSet, enqueueAction } from "./offline";
 
 export function useClients(entrepriseId) {
@@ -11,7 +11,7 @@ export function useClients(entrepriseId) {
   const load = useCallback(async () => {
     if (!entrepriseId) return;
     try {
-      const { data, error } = await supabase.from("clients").select("*").eq("entreprise_id", entrepriseId).order("created_at", { ascending: false });
+      const { data, error } = await db.from("clients").select("*").eq("entreprise_id", entrepriseId).order("created_at", { ascending: false });
       if (error) throw error;
       const mapped = data.map((c) => ({
         id: c.id, nom: c.nom, societe: c.societe, email: c.email,
@@ -41,9 +41,9 @@ export function useClients(entrepriseId) {
     }
     let error;
     if (form.id) {
-      ({ error } = await supabase.from("clients").update(row).eq("id", form.id));
+      ({ error } = await db.from("clients").update(row).eq("id", form.id));
     } else {
-      ({ error } = await supabase.from("clients").insert(row));
+      ({ error } = await db.from("clients").insert(row));
     }
     if (!error) await load();
     return { error };

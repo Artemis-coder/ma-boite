@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "./supabaseClient";
+import { db } from "./db";
 
 // Chaque règlement de facture (total ou partiel) constitue une "entrée" de
 // trésorerie. On lit directement la table `paiements` (déjà alimentée par
@@ -12,7 +12,7 @@ export function usePaiements(entrepriseId) {
 
   const load = useCallback(async () => {
     if (!entrepriseId) return;
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from("paiements")
       .select("id, montant, mode, date, facture_id, factures!inner(numero, client_id, entreprise_id)")
       .eq("factures.entreprise_id", entrepriseId)

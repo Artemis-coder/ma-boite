@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { supabase } from "./supabaseClient";
+import { db } from "./db";
 import { FICHIER_BUCKET } from "./fichierUtils";
 
 const FICHIER_SELECT =
@@ -34,7 +34,7 @@ export function useFichiersProjets(entrepriseId, userId) {
 
   const load = useCallback(async () => {
     if (!entrepriseId) return;
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from("fichiers_projets")
       .select(FICHIER_SELECT)
       .eq("entreprise_id", entrepriseId)
@@ -46,18 +46,18 @@ export function useFichiersProjets(entrepriseId, userId) {
   useEffect(() => { load(); }, [load]);
 
   const notifierPrestataires = async (projetId, nomFichier) => {
-    const { data: liens } = await supabase
+    const { data: liens } = await db
       .from("projet_prestataires")
       .select("prestataire_id")
       .eq("projet_id", projetId);
     if (!liens || liens.length === 0) return;
-    const { data: prests } = await supabase
+    const { data: prests } = await db
       .from("prestataires")
       .select("id, user_id")
       .in("id", liens.map((l) => l.prestataire_id));
     for (const p of prests || []) {
       if (!p.user_id) continue;
-      await supabase.rpc("notify_evenement", {
+      await db.rpc("notify_evenement", {
         p_destinataire_user_id: p.user_id,
         p_entreprise_id: entrepriseId,
         p_type: "fichier_disponible",
@@ -73,11 +73,11 @@ export function useFichiersProjets(entrepriseId, userId) {
     }
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
     const path = `${entrepriseId}/${projetId}/${crypto.randomUUID()}-${safeName}`;
-    const { error: upError } = await supabase.storage
+    const { error: upError } = await db.storage
       .from(FICHIER_BUCKET)
       .upload(path, file, { upsert: false, contentType: file.type || "application/octet-stream" });
     if (upError) return { error: upError };
-    const { data: inserted, error: insError } = await supabase
+    const { data: inserted, error: insError } = await db
       .from("fichiers_projets")
       .insert({
         entreprise_id: entrepriseId,
@@ -92,7 +92,7 @@ export function useFichiersProjets(entrepriseId, userId) {
       .select(FICHIER_SELECT)
       .single();
     if (insError) {
-      await supabase.storage.from(FICHIER_BUCKET).remove([path]);
+      await db.storage.from(FICHIER_BUCKET).remove([path]);
       return { error: insError };
     }
     await notifierPrestataires(projetId, inserted.nom);
@@ -101,9 +101,9 @@ export function useFichiersProjets(entrepriseId, userId) {
   };
 
   const supprimerFichier = async (fichier) => {
-    const { error: delError } = await supabase.from("fichiers_projets").delete().eq("id", fichier.id);
+    const { error: delError } = await db.from("fichiers_projets").delete().eq("id", fichier.id);
     if (!delError) {
-      await supabase.storage.from(FICHIER_BUCKET).remove([fichier.storagePath]);
+      await db.storage.from(FICHIER_BUCKET).remove([fichier.storagePath]);
       await load();
     }
     return { error: delError };

@@ -7,12 +7,14 @@ import { T, inputStyle, alpha } from "../lib/theme";
 import { useInstallPrompt } from "../lib/useInstallPrompt";
 import { Card, Field, Btn } from "./ui";
 import { ThemeToggle } from "./ThemeToggle";
-import { supabase } from "../lib/supabaseClient";
+import { db, resetPasswordWithToken } from "../lib/db";
 import { SITE_URL } from "../lib/siteUrl";
 
 export function Login({ onSignIn, onSignUp, onSignInWithOtp }) {
   const { canInstall, promptInstall } = useInstallPrompt();
-  const [mode, setMode] = useState("connexion"); // 'connexion' | 'inscription' | 'reset'
+  // Lien "mot de passe oublié" : Neon Auth renvoie vers l'app avec ?token=...
+  const [resetToken] = useState(() => new URLSearchParams(window.location.search).get("token"));
+  const [mode, setMode] = useState(resetToken ? "nouveau-mdp" : "connexion"); // 'connexion' | 'inscription' | 'reset' | 'otp' | 'nouveau-mdp'
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -50,7 +52,7 @@ export function Login({ onSignIn, onSignUp, onSignInWithOtp }) {
           setBusy(false);
           return;
         }
-        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        const { error } = await db.auth.resetPasswordForEmail(email, {
           redirectTo: SITE_URL,
         });
         setBusy(false);
@@ -58,6 +60,22 @@ export function Login({ onSignIn, onSignUp, onSignInWithOtp }) {
           setError(error.message || "Impossible d'envoyer l'e-mail de réinitialisation.");
         } else {
           setSuccessMsg("Un lien de réinitialisation vous a été envoyé par e-mail.");
+        }
+      } else if (mode === "nouveau-mdp") {
+        if (password.length < 8) {
+          setError("Le mot de passe doit contenir au moins 8 caractères.");
+          setBusy(false);
+          return;
+        }
+        const { error } = await resetPasswordWithToken(resetToken, password);
+        setBusy(false);
+        if (error) {
+          setError(error.message || "Le lien a expiré ou n'est plus valide. Refaites une demande.");
+        } else {
+          window.history.replaceState({}, "", window.location.pathname);
+          setPassword("");
+          setMode("connexion");
+          setSuccessMsg("Mot de passe enregistré. Vous pouvez vous connecter.");
         }
       } else if (mode === "otp") {
         if (!email) {
@@ -384,6 +402,7 @@ export function Login({ onSignIn, onSignUp, onSignInWithOtp }) {
                   </>
                 )}
 
+                {mode !== "nouveau-mdp" && (
                 <Field label="Adresse e-mail">
                   <div style={{ position: "relative" }}>
                     <Mail size={15} style={{ position: "absolute", left: 12, top: 12, color: T.inkSoft }} />
@@ -397,9 +416,10 @@ export function Login({ onSignIn, onSignUp, onSignInWithOtp }) {
                     />
                   </div>
                 </Field>
+                )}
 
                 {mode !== "reset" && mode !== "otp" && (
-                  <Field label="Mot de passe">
+                  <Field label={mode === "nouveau-mdp" ? "Nouveau mot de passe (8 caractères minimum)" : "Mot de passe"}>
                     <div style={{ position: "relative" }}>
                       <Lock size={15} style={{ position: "absolute", left: 12, top: 12, color: T.inkSoft }} />
                       <input
@@ -481,7 +501,7 @@ export function Login({ onSignIn, onSignUp, onSignInWithOtp }) {
 
                 <Btn variant="gold" fullWidth type="submit" style={{ padding: "12px", fontSize: 14, fontWeight: 600, marginTop: 6 }} disabled={busy}>
                   {busy ? "Chargement en cours…" : (
-                    mode === "connexion" ? "Se connecter" : mode === "inscription" ? "Créer mon compte" : "Envoyer le lien"
+                    mode === "connexion" ? "Se connecter" : mode === "inscription" ? "Créer mon compte" : mode === "nouveau-mdp" ? "Enregistrer le mot de passe" : "Envoyer le lien"
                   )}
                   {!busy && <ArrowRight size={16} style={{ marginLeft: 6 }} />}
                 </Btn>

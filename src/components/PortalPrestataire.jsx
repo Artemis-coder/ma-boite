@@ -15,7 +15,7 @@ import { FICHIER_CATEGORIES } from "../lib/useFichiersProjets";
 import { IconeFichier, CategorieBadge, FichierApercu } from "./FichierApercu";
 import { Btn, Modal, Field, Select, Badge, Card, EmptyState, Toast, LoadingState, KpiBar } from "./ui";
 import { Messages } from "./Messages";
-import { supabase } from "../lib/supabaseClient";
+import { db, getPasswordStatus, setInitialPassword } from "../lib/db";
 import { NotifsBell } from "./NotifsBell";
 import { MobileTabBar } from "./MobileTabBar";
 import { useIsMobile } from "../lib/useIsMobile";
@@ -64,7 +64,12 @@ export function PortalPrestataire({ entrepriseId, userId, entreprise, onLogout }
   const notify = (msg) => { setToast(msg); setTimeout(() => setToast(""), 2200); };
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setAuthUser(data.user ?? null));
+    // Sous Neon Auth, "mot de passe défini" se lit côté serveur
+    // (remplace user_metadata.password_set de Supabase).
+    Promise.all([db.auth.getUser(), getPasswordStatus()]).then(([{ data }, status]) => {
+      const user = data.user ?? null;
+      setAuthUser(user ? { ...user, passwordSet: status.data?.hasPassword !== false } : null);
+    });
   }, []);
 
   const projetDe = (id) => projets.find((p) => p.id === id);
@@ -151,7 +156,7 @@ export function PortalPrestataire({ entrepriseId, userId, entreprise, onLogout }
     setDrawerOpen(true);
     setHistorique([]);
     setLoadingHistorique(true);
-    const { data } = await supabase
+    const { data } = await db
       .from("tache_historique")
       .select("*")
       .eq("tache_id", tache.id)
@@ -164,7 +169,7 @@ export function PortalPrestataire({ entrepriseId, userId, entreprise, onLogout }
     return <div style={{ minHeight: "100vh", background: T.bg, display: "flex", alignItems: "center", justifyContent: "center" }}><LoadingState label="Chargement de votre espace…" /></div>;
   }
 
-  if (authUser && authUser.user_metadata?.password_set !== true) {
+  if (authUser && !authUser.passwordSet) {
     return <SetPasswordGate email={authUser.email} onDone={(u) => setAuthUser(u)} onLogout={onLogout} />;
   }
 
@@ -705,16 +710,14 @@ function SetPasswordGate({ email, onDone, onLogout }) {
     if (password.length < 8) return setError("Le mot de passe doit contenir au moins 8 caractères.");
     if (password !== confirmation) return setError("La confirmation ne correspond pas au mot de passe.");
     setBusy(true);
-    const { data, error: updateError } = await supabase.auth.updateUser({
-      password,
-      data: { password_set: true },
-    });
+    const { error: updateError } = await setInitialPassword(password);
     setBusy(false);
     if (updateError) {
       setError(updateError.message || "Impossible d'enregistrer le mot de passe. Réessayez.");
       return;
     }
-    onDone(data.user);
+    const { data } = await db.auth.getUser();
+    onDone({ ...(data.user || {}), passwordSet: true });
   };
 
   return (

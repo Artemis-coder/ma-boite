@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { supabase } from "./supabaseClient";
+import { db } from "./db";
 import { SITE_URL } from "./siteUrl";
 
 const PRESTATAIRE_SELECT = "id, nom, societe, email, telephone, notes, type_projet, type_contrat, user_id, created_by, created_at, updated_at, deleted_at, deleted_by";
@@ -52,9 +52,9 @@ export function usePrestataires(entrepriseId, userId) {
   const load = useCallback(async () => {
     if (!entrepriseId) return;
     const [prestataireRes, lienRes, tacheRes] = await Promise.all([
-      supabase.from("prestataires").select(PRESTATAIRE_SELECT).eq("entreprise_id", entrepriseId).order("created_at", { ascending: false }),
-      supabase.from("projet_prestataires").select(LIEN_SELECT).eq("entreprise_id", entrepriseId).order("created_at", { ascending: false }),
-      supabase.from("taches").select(TACHE_SELECT).eq("entreprise_id", entrepriseId).order("echeance", { ascending: true }),
+      db.from("prestataires").select(PRESTATAIRE_SELECT).eq("entreprise_id", entrepriseId).order("created_at", { ascending: false }),
+      db.from("projet_prestataires").select(LIEN_SELECT).eq("entreprise_id", entrepriseId).order("created_at", { ascending: false }),
+      db.from("taches").select(TACHE_SELECT).eq("entreprise_id", entrepriseId).order("echeance", { ascending: true }),
     ]);
     if (!prestataireRes.error) setPrestataires((prestataireRes.data || []).map(mapPrestataire));
     if (!lienRes.error) setLiens((lienRes.data || []).map(mapLien));
@@ -78,16 +78,16 @@ export function usePrestataires(entrepriseId, userId) {
     };
     let error;
     if (form.id) {
-      ({ error } = await supabase.from("prestataires").update(row).eq("id", form.id));
+      ({ error } = await db.from("prestataires").update(row).eq("id", form.id));
     } else {
-      ({ error } = await supabase.from("prestataires").insert({ ...row, created_by: userId }));
+      ({ error } = await db.from("prestataires").insert({ ...row, created_by: userId }));
     }
     if (!error) await load();
     return { error };
   };
 
   const deletePrestataire = async (id, { supprimerProjets = false } = {}) => {
-    const { error } = await supabase.rpc('hard_delete_prestataire', {
+    const { error } = await db.rpc('hard_delete_prestataire', {
       p_prestataire_id: id,
       p_deleted_by: userId,
       p_supprimer_projets: supprimerProjets,
@@ -97,7 +97,7 @@ export function usePrestataires(entrepriseId, userId) {
   };
 
   const affecterPrestataire = async ({ projetId, prestataireId, mission }) => {
-    const { error } = await supabase.from("projet_prestataires").insert({
+    const { error } = await db.from("projet_prestataires").insert({
       entreprise_id: entrepriseId,
       projet_id: projetId,
       prestataire_id: prestataireId,
@@ -110,8 +110,8 @@ export function usePrestataires(entrepriseId, userId) {
     if (!error) {
       const cible = prestataires.find((p) => p.id === prestataireId);
       if (cible?.userId) {
-        const projetRes = await supabase.from("projets").select("nom").eq("id", projetId).maybeSingle();
-        await supabase.rpc("notify_evenement", {
+        const projetRes = await db.from("projets").select("nom").eq("id", projetId).maybeSingle();
+        await db.rpc("notify_evenement", {
           p_destinataire_user_id: cible.userId,
           p_entreprise_id: entrepriseId,
           p_type: "mission_attribuee",
@@ -125,7 +125,7 @@ export function usePrestataires(entrepriseId, userId) {
   };
 
   const detacherPrestataire = async (linkId) => {
-    const { error } = await supabase.from("projet_prestataires").delete().eq("id", linkId);
+    const { error } = await db.from("projet_prestataires").delete().eq("id", linkId);
     if (!error) await load();
     return { error };
   };
@@ -143,13 +143,13 @@ export function usePrestataires(entrepriseId, userId) {
     };
     let error;
     if (form.id) {
-      ({ error } = await supabase.from("taches").update(row).eq("id", form.id));
+      ({ error } = await db.from("taches").update(row).eq("id", form.id));
     } else {
-      ({ error } = await supabase.from("taches").insert({ ...row, created_by: userId }));
+      ({ error } = await db.from("taches").insert({ ...row, created_by: userId }));
       if (!error) {
         const cible = prestataires.find((p) => p.id === form.prestataireId);
         if (cible?.userId) {
-          await supabase.rpc("notify_evenement", {
+          await db.rpc("notify_evenement", {
             p_destinataire_user_id: cible.userId,
             p_entreprise_id: entrepriseId,
             p_type: "tache_attribuee",
@@ -164,13 +164,13 @@ export function usePrestataires(entrepriseId, userId) {
   };
 
   const deleteTache = async (id) => {
-    const { error } = await supabase.from("taches").delete().eq("id", id);
+    const { error } = await db.from("taches").delete().eq("id", id);
     if (!error) await load();
     return { error };
   };
 
   const inviterPrestataire = async (prestataire) => {
-    const { error: insertError } = await supabase.from("invitations").insert({
+    const { error: insertError } = await db.from("invitations").insert({
       entreprise_id: entrepriseId,
       email: prestataire.email.trim(),
       role: "prestataire",
@@ -181,7 +181,7 @@ export function usePrestataires(entrepriseId, userId) {
       await load();
       return { error: insertError };
     }
-    const { error: otpError } = await supabase.auth.signInWithOtp({
+    const { error: otpError } = await db.auth.signInWithOtp({
       email: prestataire.email.trim(),
       options: { shouldCreateUser: true, emailRedirectTo: SITE_URL },
     });
@@ -190,7 +190,7 @@ export function usePrestataires(entrepriseId, userId) {
   };
 
   const renvoyerInvitationPrestataire = async (prestataire) => {
-    const { error } = await supabase.auth.signInWithOtp({
+    const { error } = await db.auth.signInWithOtp({
       email: prestataire.email.trim(),
       options: { shouldCreateUser: true, emailRedirectTo: SITE_URL },
     });
@@ -200,7 +200,7 @@ export function usePrestataires(entrepriseId, userId) {
 
   // Suppression définitive pour prestataire
   const softDeletePrestataire = async (id) => {
-    const { error } = await supabase.rpc('hard_delete_prestataire', {
+    const { error } = await db.rpc('hard_delete_prestataire', {
       p_prestataire_id: id,
       p_deleted_by: userId
     });

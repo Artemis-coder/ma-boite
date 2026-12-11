@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { supabase } from "./supabaseClient";
+import { db } from "./db";
 import { useUnreadMessages } from "./unreadMessagesContext.jsx";
 
 const MESSAGES_SELECT = `
@@ -50,7 +50,7 @@ export function useMessages(entrepriseId, userId, userRole) {
     if (!entrepriseId) return;
     setLoading(true);
     try {
-      let query = supabase
+      let query = db
         .from("messages")
         .select(MESSAGES_SELECT)
         .eq("entreprise_id", entrepriseId)
@@ -84,7 +84,7 @@ export function useMessages(entrepriseId, userId, userRole) {
 
       if (messagesData?.length > 0) {
         const messageIds = messagesData.map((m) => m.id);
-        const { data: reactionsData } = await supabase
+        const { data: reactionsData } = await db
           .from("message_reactions")
           .select(REACTIONS_SELECT)
           .in("message_id", messageIds);
@@ -109,7 +109,7 @@ export function useMessages(entrepriseId, userId, userRole) {
 
     if (userRole === "prestataire" && form.recipientId) {
       const ADMIN_ROLES = ["administrateur", "super_admin", "comptable", "commercial"];
-      const { data: recipientProfile, error: recipientError } = await supabase
+      const { data: recipientProfile, error: recipientError } = await db
         .from("profiles")
         .select("role")
         .eq("id", form.recipientId)
@@ -142,7 +142,7 @@ export function useMessages(entrepriseId, userId, userRole) {
       metadata,
     };
 
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from("messages")
       .insert(row)
       .select(MESSAGES_SELECT)
@@ -156,13 +156,13 @@ export function useMessages(entrepriseId, userId, userRole) {
       if (form.file) {
         const safeName = form.file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
         const filePath = `${entrepriseId}/${data.id}/${safeName}`;
-        const { error: uploadError } = await supabase.storage
+        const { error: uploadError } = await db.storage
           .from("chat-attachments")
           .upload(filePath, form.file, { contentType: form.file.type, upsert: false });
 
         if (!uploadError) {
           const fullMetadata = { ...metadata, filePath };
-          await supabase
+          await db
             .from("messages")
             .update({ metadata: fullMetadata })
             .eq("id", data.id);
@@ -186,7 +186,7 @@ export function useMessages(entrepriseId, userId, userRole) {
     );
 
     if (existing) {
-      const { error } = await supabase
+      const { error } = await db
         .from("message_reactions")
         .delete()
         .eq("id", existing.id);
@@ -197,7 +197,7 @@ export function useMessages(entrepriseId, userId, userRole) {
       return { error };
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from("message_reactions")
       .insert({ message_id: messageId, user_id: userId, emoji })
       .select(REACTIONS_SELECT)
@@ -212,7 +212,7 @@ export function useMessages(entrepriseId, userId, userRole) {
 
   const markAsRead = useCallback(async (messageId) => {
     if (!userId) return;
-    const { error } = await supabase
+    const { error } = await db
       .from("messages")
       .update({ lu: true, lu_at: new Date().toISOString() })
       .eq("id", messageId)
@@ -230,7 +230,7 @@ export function useMessages(entrepriseId, userId, userRole) {
   useEffect(() => {
     if (!entrepriseId) return;
 
-    const channel = supabase
+    const channel = db
       .channel("messages-realtime")
       .on(
         "postgres_changes",
@@ -294,7 +294,7 @@ export function useMessages(entrepriseId, userId, userRole) {
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      db.removeChannel(channel);
     };
   }, [entrepriseId, userId, showToast]);
 
@@ -309,7 +309,7 @@ export function useMessages(entrepriseId, userId, userRole) {
   }, [reactions]);
 
   const deleteMessage = useCallback(async (messageId) => {
-    const { error } = await supabase
+    const { error } = await db
       .from("messages")
       .delete()
       .eq("id", messageId)
@@ -326,7 +326,7 @@ export function useMessages(entrepriseId, userId, userRole) {
   const loadConversations = useCallback(async () => {
     if (!entrepriseId || !userId) return [];
     try {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("messages")
         .select("id, sender_id, recipient_id, prestataire_id, contenu, type, created_at, lu")
         .eq("entreprise_id", entrepriseId)
@@ -361,7 +361,7 @@ export function useMessages(entrepriseId, userId, userRole) {
       const conversations = Array.from(conversationMap.values()).sort((a, b) => new Date(b.lastMessageTime) - new Date(a.lastMessageTime));
 
       if (userIds.size > 0) {
-        const { data: profiles } = await supabase
+        const { data: profiles } = await db
           .from("profiles")
           .select("id, nom_complet, email, role")
           .in("id", Array.from(userIds));
@@ -389,7 +389,7 @@ export function useMessages(entrepriseId, userId, userRole) {
     if (!entrepriseId) return [];
     try {
       const ADMIN_ROLES = ["administrateur", "super_admin", "comptable", "commercial"];
-      let query = supabase
+      let query = db
         .from("profiles")
         .select("id, email, nom_complet, role")
         .eq("entreprise_id", entrepriseId)

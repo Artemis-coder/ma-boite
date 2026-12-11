@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "./supabaseClient";
+import { db } from "./db";
 import { todayISO, totals } from "./helpers";
 import { cacheGet, cacheSet, enqueueAction } from "./offline";
 
@@ -35,7 +35,7 @@ function mapRow(row) {
 }
 
 async function insertLignes(parentId, lignes) {
-  await supabase.from("facture_lignes").insert(lignes.map((l) => ({
+  await db.from("facture_lignes").insert(lignes.map((l) => ({
     facture_id: parentId, produit_id: l.produitId, nom: l.nom, description: l.description || "",
     prix_ht: l.prixHT, tva: l.tva, qty: l.qty, remise: l.remise,
   })));
@@ -50,7 +50,7 @@ export function useFactures(entrepriseId, userId) {
   const load = useCallback(async () => {
     if (!entrepriseId) return;
     try {
-      const { data, error } = await supabase.from("factures").select(FACTURE_SELECT).eq("entreprise_id", entrepriseId).order("date", { ascending: false });
+      const { data, error } = await db.from("factures").select(FACTURE_SELECT).eq("entreprise_id", entrepriseId).order("date", { ascending: false });
       if (error) throw error;
       const mapped = data.map(mapRow);
       setFactures(mapped); cacheSet(cacheKey, mapped);
@@ -64,11 +64,11 @@ export function useFactures(entrepriseId, userId) {
   useEffect(() => { load(); }, [load]);
 
   const reserverNumeroFacture = async () => {
-    const { data: ent, error } = await supabase
+    const { data: ent, error } = await db
       .from("entreprises").select("prochain_numero_facture, prefixe_facture").eq("id", entrepriseId).single();
     if (error) throw error;
     const numero = `${ent.prefixe_facture}${String(ent.prochain_numero_facture).padStart(3, "0")}`;
-    const { error: updError } = await supabase
+    const { error: updError } = await db
       .from("entreprises").update({ prochain_numero_facture: ent.prochain_numero_facture + 1 }).eq("id", entrepriseId);
     if (updError) throw updError;
     return numero;
@@ -77,7 +77,7 @@ export function useFactures(entrepriseId, userId) {
   const createFacture = async ({ clientId, lignes, statut, projetId }) => {
     const numero = await reserverNumeroFacture();
     const echeance = new Date(); echeance.setDate(echeance.getDate() + 30);
-    const { data: f } = await supabase.from("factures").insert({
+    const { data: f } = await db.from("factures").insert({
       numero, entreprise_id: entrepriseId, client_id: clientId, date: todayISO(),
       echeance: echeance.toISOString().slice(0, 10), statut, created_by: userId, projet_id: projetId || null,
     }).select().single();
@@ -109,23 +109,23 @@ export function useFactures(entrepriseId, userId) {
       return;
     }
 
-    await supabase.from("factures").update({ montant_regle: nouveauRegle, statut: nouveauStatut }).eq("id", facture.uuid);
-    await supabase.from("paiements").insert({ facture_id: facture.uuid, montant: Number(montant), mode, date: finalDate, created_by: userId });
+    await db.from("factures").update({ montant_regle: nouveauRegle, statut: nouveauStatut }).eq("id", facture.uuid);
+    await db.from("paiements").insert({ facture_id: facture.uuid, montant: Number(montant), mode, date: finalDate, created_by: userId });
     await load();
   };
 
   // Rejoue un paiement mis en file d'attente hors-ligne.
   const enregistrerPaiementDepuisFile = async ({ factureUuid, montant, mode, date, nouveauRegle, nouveauStatut }) => {
-    const { error } = await supabase.from("factures").update({ montant_regle: nouveauRegle, statut: nouveauStatut }).eq("id", factureUuid);
+    const { error } = await db.from("factures").update({ montant_regle: nouveauRegle, statut: nouveauStatut }).eq("id", factureUuid);
     if (error) return { error };
-    return supabase.from("paiements").insert({ facture_id: factureUuid, montant: Number(montant), mode, date, created_by: userId });
+    return db.from("paiements").insert({ facture_id: factureUuid, montant: Number(montant), mode, date, created_by: userId });
   };
 
   // Ne peut réussir que si la facture est déjà "Payée" — la contrainte
   // "projet_termine_requiert_paiement" (migration 0006) le garantit aussi
   // côté base, même si l'interface était contournée.
   const marquerProjetTermine = async (facture) => {
-    const { error } = await supabase.from("factures")
+    const { error } = await db.from("factures")
       .update({ projet_termine: true, termine_le: todayISO() })
       .eq("id", facture.uuid);
     if (!error) await load();
@@ -135,7 +135,7 @@ export function useFactures(entrepriseId, userId) {
   // La suppression est déjà restreinte côté serveur aux Administrateurs par la
   // policy RLS "factures: suppression admin" — un autre rôle recevrait une erreur.
   const deleteFacture = async (facture) => {
-    const { error } = await supabase.from("factures").delete().eq("id", facture.uuid);
+    const { error } = await db.from("factures").delete().eq("id", facture.uuid);
     if (!error) await load();
     return { error };
   };
@@ -144,7 +144,7 @@ export function useFactures(entrepriseId, userId) {
   // projet, utilisé depuis l'écran Projets pour relier rétroactivement une
   // ancienne facture.
   const lierProjet = async (facture, projetId) => {
-    const { error } = await supabase.from("factures").update({ projet_id: projetId }).eq("id", facture.uuid);
+    const { error } = await db.from("factures").update({ projet_id: projetId }).eq("id", facture.uuid);
     if (!error) await load();
     return { error };
   };

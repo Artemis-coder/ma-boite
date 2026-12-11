@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "./supabaseClient";
+import { db } from "./db";
 import { cacheGet, cacheSet, enqueueAction } from "./offline";
 
 function mapRow(d) {
@@ -22,7 +22,7 @@ export function useDepenses(entrepriseId) {
   const load = useCallback(async () => {
     if (!entrepriseId) return;
     try {
-      const { data, error } = await supabase.from("depenses").select("*").eq("entreprise_id", entrepriseId).order("date", { ascending: false });
+      const { data, error } = await db.from("depenses").select("*").eq("entreprise_id", entrepriseId).order("date", { ascending: false });
       if (error) throw error;
       const mapped = data.map(mapRow);
       setDepenses(mapped); cacheSet(cacheKey, mapped);
@@ -53,16 +53,16 @@ export function useDepenses(entrepriseId) {
     }
     let error;
     if (form.uuid) {
-      ({ error } = await supabase.from("depenses").update(row).eq("id", form.uuid));
+      ({ error } = await db.from("depenses").update(row).eq("id", form.uuid));
     } else {
-      ({ error } = await supabase.from("depenses").insert(row));
+      ({ error } = await db.from("depenses").insert(row));
     }
     if (!error) await load();
     return { error };
   };
 
   const deleteDepense = async (depense) => {
-    const { error } = await supabase.from("depenses").delete().eq("id", depense.uuid);
+    const { error } = await db.from("depenses").delete().eq("id", depense.uuid);
     if (!error) await load();
     return { error };
   };

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { supabase } from "./supabaseClient";
+import { db } from "./db";
 
 const mapPrestataire = (row) => ({
   id: row.id,
@@ -74,12 +74,12 @@ export function usePrestatairePortal(entrepriseId, userId) {
   const load = useCallback(async () => {
     if (!entrepriseId || !userId) return;
     const [prestataireRes, lienRes, projetRes, contratRes, tacheRes, fichierRes] = await Promise.all([
-      supabase.from("prestataires").select("id, nom, societe, email, telephone, notes, type_projet, type_contrat").eq("user_id", userId).maybeSingle(),
-      supabase.from("projet_prestataires").select("id, projet_id, mission"),
-      supabase.from("projets").select("id, nom, description, statut, created_at"),
-      supabase.from("contracts").select("id, titre, type_service, statut, contenu_final, envoye_le, signe_le").neq("statut", "Brouillon"),
-      supabase.from("taches").select("id, projet_id, prestataire_id, parent_task_id, titre, description, statut, echeance").eq("entreprise_id", entrepriseId).order("echeance", { ascending: true }),
-      supabase.from("fichiers_projets").select("id, projet_id, nom, categorie, mime_type, taille_octets, storage_path, created_at").order("created_at", { ascending: false }),
+      db.from("prestataires").select("id, nom, societe, email, telephone, notes, type_projet, type_contrat").eq("user_id", userId).maybeSingle(),
+      db.from("projet_prestataires").select("id, projet_id, mission"),
+      db.from("projets").select("id, nom, description, statut, created_at"),
+      db.from("contracts").select("id, titre, type_service, statut, contenu_final, envoye_le, signe_le").neq("statut", "Brouillon"),
+      db.from("taches").select("id, projet_id, prestataire_id, parent_task_id, titre, description, statut, echeance").eq("entreprise_id", entrepriseId).order("echeance", { ascending: true }),
+      db.from("fichiers_projets").select("id, projet_id, nom, categorie, mime_type, taille_octets, storage_path, created_at").order("created_at", { ascending: false }),
     ]);
     if (!prestataireRes.error) setPrestataire(prestataireRes.data ? mapPrestataire(prestataireRes.data) : null);
     if (!lienRes.error) setLiens((lienRes.data || []).map(mapLien));
@@ -105,19 +105,19 @@ export function usePrestatairePortal(entrepriseId, userId) {
     };
     let error;
     if (form.id) {
-      ({ error } = await supabase.from("taches").update(row).eq("id", form.id));
+      ({ error } = await db.from("taches").update(row).eq("id", form.id));
     } else {
-      ({ error } = await supabase.from("taches").insert({ ...row, created_by: userId }));
+      ({ error } = await db.from("taches").insert({ ...row, created_by: userId }));
     }
     if (!error) await load();
     return { error };
   };
 
   const notifierAdmins = async (type, titre, message) => {
-    const { data: adminIds } = await supabase.rpc("get_admin_user_ids", { p_entreprise_id: entrepriseId });
+    const { data: adminIds } = await db.rpc("get_admin_user_ids", { p_entreprise_id: entrepriseId });
     if (!adminIds) return;
     for (const adminId of adminIds) {
-      await supabase.rpc("notify_evenement", {
+      await db.rpc("notify_evenement", {
         p_destinataire_user_id: adminId,
         p_entreprise_id: entrepriseId,
         p_type: type,
@@ -128,7 +128,7 @@ export function usePrestatairePortal(entrepriseId, userId) {
   };
 
   const changerStatutTache = async (tache, statut) => {
-    const { error } = await supabase.from("taches")
+    const { error } = await db.from("taches")
       .update({ statut, updated_at: new Date().toISOString() })
       .eq("id", tache.id);
     if (!error) {
@@ -143,7 +143,7 @@ export function usePrestatairePortal(entrepriseId, userId) {
   };
 
   const changerStatutSousTache = async (sousTache, statut) => {
-    const { error } = await supabase.from("taches")
+    const { error } = await db.from("taches")
       .update({ statut, updated_at: new Date().toISOString() })
       .eq("id", sousTache.id);
     if (!error) {
@@ -162,7 +162,7 @@ export function usePrestatairePortal(entrepriseId, userId) {
     if (!parent || !prestataire?.id) {
       return { error: new Error("Tâche parente ou fiche prestataire introuvable.") };
     }
-    const { error } = await supabase.from("taches").insert({
+    const { error } = await db.from("taches").insert({
       entreprise_id: entrepriseId,
       projet_id: parent.projetId,
       prestataire_id: prestataire.id,
@@ -178,7 +178,7 @@ export function usePrestatairePortal(entrepriseId, userId) {
   };
 
   const deleteSousTache = async (id) => {
-    const { error } = await supabase.from("taches").delete().eq("id", id);
+    const { error } = await db.from("taches").delete().eq("id", id);
     if (!error) await load();
     return { error };
   };
@@ -188,13 +188,13 @@ export function usePrestatairePortal(entrepriseId, userId) {
       return { error: new Error("Seul un contrat envoyé peut être signé.") };
     }
     const patch = { statut: "Signé", signe_le: new Date().toISOString().slice(0, 10), updated_at: new Date().toISOString() };
-    const { error } = await supabase.from("contracts").update(patch).eq("id", contract.id);
+    const { error } = await db.from("contracts").update(patch).eq("id", contract.id);
     if (!error) {
-      await supabase.from("contract_history").insert({ contract_id: contract.id, action: "Signature", detail: "Contrat signé électroniquement par le prestataire", created_by: userId });
+      await db.from("contract_history").insert({ contract_id: contract.id, action: "Signature", detail: "Contrat signé électroniquement par le prestataire", created_by: userId });
       const message = `Le contrat « ${contract.titre} » a été signé électroniquement.`;
-      const { data: adminIds } = await supabase.rpc("get_admin_user_ids", { p_entreprise_id: entrepriseId });
+      const { data: adminIds } = await db.rpc("get_admin_user_ids", { p_entreprise_id: entrepriseId });
       for (const adminId of (adminIds || [])) {
-        await supabase.rpc("notify_evenement", {
+        await db.rpc("notify_evenement", {
           p_destinataire_user_id: adminId,
           p_entreprise_id: entrepriseId,
           p_type: "contrat_change",
@@ -216,9 +216,9 @@ export function usePrestatairePortal(entrepriseId, userId) {
     }
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
     const path = `${entrepriseId}/${contractId}/${version}-${Date.now()}-${safeName}`;
-    const { error: uploadError } = await supabase.storage.from("contract-documents").upload(path, file, { contentType: "application/pdf", upsert: false });
+    const { error: uploadError } = await db.storage.from("contract-documents").upload(path, file, { contentType: "application/pdf", upsert: false });
     if (uploadError) return { error: uploadError };
-    const { error: dbError } = await supabase.from("contract_documents").insert({
+    const { error: dbError } = await db.from("contract_documents").insert({
       contract_id: contractId,
       version,
       file_path: path,
@@ -227,14 +227,14 @@ export function usePrestatairePortal(entrepriseId, userId) {
       created_by: userId,
     });
     if (dbError) {
-      await supabase.storage.from("contract-documents").remove([path]);
+      await db.storage.from("contract-documents").remove([path]);
       return { error: dbError };
     }
     return { error: null, path };
   };
 
   const getContractDocuments = async (contractId) => {
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from("contract_documents")
       .select("*")
       .eq("contract_id", contractId)

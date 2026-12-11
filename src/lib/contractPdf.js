@@ -2,12 +2,9 @@ const INK = [22, 33, 58];
 const GOLD = [201, 138, 43];
 const GREY = [91, 100, 122];
 const SIGNATURE_INK = [31, 122, 99];
-import { supabase } from "./supabaseClient";
+import { db } from "./db";
 
-const getFunctionUrl = () => {
-  const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL || "").trim().replace(/\/$/, "");
-  return `${supabaseUrl}/functions/v1/contract-document`;
-};
+const getFunctionUrl = () => "/api/contract-document";
 
 export async function downloadContractPdf(contract, client, entreprise, options = {}) {
   const { jsPDF } = await import("jspdf");
@@ -69,7 +66,7 @@ export async function downloadContractPdf(contract, client, entreprise, options 
 }
 
 export async function downloadContractDocument(contractId, version = "transmitted", filename) {
-  const { data: { session } } = await supabase.auth.getSession();
+  const { data: { session } } = await db.auth.getSession();
   if (!session) {
     throw new Error("Session expirée. Veuillez vous reconnecter.");
   }

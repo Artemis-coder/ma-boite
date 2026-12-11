@@ -57,7 +57,7 @@ export function Parametres({ entreprise, onSaveParametres, notify, canEdit = tru
       <div style={{ marginTop: 28, paddingTop: 20, borderTop: `1px solid ${T.line}` }}>
         <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 13.5, marginBottom: 6 }}>Données & sécurité</div>
         <p style={{ fontSize: 12, color: T.inkSoft, lineHeight: 1.6 }}>
-          Toutes les données (clients, produits, devis, factures) sont stockées dans votre base Supabase dédiée,
+          Toutes les données (clients, produits, devis, factures) sont stockées dans votre base Neon (PostgreSQL) dédiée,
           chiffrées au repos et en transit. L'accès est cloisonné par entreprise et par rôle via des règles de
           sécurité appliquées directement en base de données.
         </p>

@@ -1,4 +1,4 @@
-import { supabase } from "./supabaseClient";
+import { db } from "./db";
 
 export const FICHIER_BUCKET = "fichiers-projets";
 
@@ -28,7 +28,7 @@ const triggerDownload = (blob, nom) => {
 
 export async function urlSigneeFichier(fichier, { download = false, expireSecondes = 300 } = {}) {
   const options = download ? { download: fichier.nom } : undefined;
-  const { data, error } = await supabase.storage
+  const { data, error } = await db.storage
     .from(FICHIER_BUCKET)
     .createSignedUrl(fichier.storagePath, expireSecondes, options);
   return { error, url: error || !data ? null : data.signedUrl };
@@ -50,7 +50,7 @@ export async function telechargerFichier(fichier) {
 
 export async function telechargerChatAttachment(filePath, fileName) {
   if (!filePath) return { error: new Error("Chemin de fichier introuvable.") };
-  const { data, error } = await supabase.storage
+  const { data, error } = await db.storage
     .from("chat-attachments")
     .createSignedUrl(filePath, 300, { download: fileName });
   if (error || !data?.signedUrl) return { error: error || new Error("Impossible de générer le lien de téléchargement.") };

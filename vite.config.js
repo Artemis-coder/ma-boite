@@ -27,7 +27,7 @@ export default defineConfig({
       },
       workbox: {
         // Précache uniquement les fichiers de l'application (JS/CSS/HTML/icônes).
-        // Les appels à l'API Supabase ne sont jamais mis en cache : ils passent
+        // Les appels à l'API Neon (Data API, Auth) ne sont jamais mis en cache : ils passent
         // toujours par le réseau, pour ne jamais servir de données périmées.
         globPatterns: ["**/*.{js,css,html,png,svg,ico,webmanifest}"],
       },

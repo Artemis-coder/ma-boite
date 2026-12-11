@@ -5,3 +5,7 @@ dist
 *.log
 .DS_Store
 .kilo/plan
+.vercel
+.env*
+.env.migration
+migration-dump/
