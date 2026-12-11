@@ -33,30 +33,30 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --t-bg: #0E1420;
-  --t-paper: #161D2C;
-  --t-ink: #EDF0F6;
-  --t-inkSoft: #9AA3B8;
-  --t-line: #2B3346;
+  --t-bg: #0B0F17;
+  --t-paper: #121826;
+  --t-ink: #E8ECF4;
+  --t-inkSoft: #9AA4B9;
+  --t-line: #252E40;
   --t-gold: #CDF22B;
-  --t-goldSoft: #2A3210;
-  --t-accent: #CDF22B;
-  --t-secondary: #1E45FB;
-  --t-secondarySoft: #18224A;
-  --t-teal: #4CBE97;
-  --t-tealSoft: #143229;
-  --t-brick: #E06A72;
-  --t-brickSoft: #3A2024;
-  --t-slate: #A7B2CB;
-  --t-slateSoft: #242D42;
-  --t-hover: #1C2437;
-  --t-tabbar: rgba(22, 29, 44, 0.96);
-  --t-overlay: rgba(2, 6, 14, 0.62);
-  --t-sidebar: #101726;
-  --t-invert: #EDF0F6;
-  --t-invertFg: #101623;
+  --t-goldSoft: #1F2712;
+  --t-accent: #8FA6FF;
+  --t-secondary: #3D63FF;
+  --t-secondarySoft: #161F45;
+  --t-teal: #34D399;
+  --t-tealSoft: #0F2A22;
+  --t-brick: #F87171;
+  --t-brickSoft: #331A1D;
+  --t-slate: #A5B0C7;
+  --t-slateSoft: #1E2638;
+  --t-hover: #182032;
+  --t-tabbar: rgba(18, 24, 38, 0.92);
+  --t-overlay: rgba(0, 0, 0, 0.6);
+  --t-sidebar: #0E131D;
+  --t-invert: #E8ECF4;
+  --t-invertFg: #0B0F17;
   --t-goldFg: #141A05;
-  --t-brickSolid: #B23A45;
+  --t-brickSolid: #DC4A55;
 }
 
 /* Zones "papier" (aperçu / impression de documents) : toujours en clair. */

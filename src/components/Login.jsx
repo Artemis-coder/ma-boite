@@ -128,7 +128,7 @@ export function Login({ onSignIn, onSignUp, onSignInWithOtp }) {
   return (
     <div style={{
       minHeight: "100vh",
-      background: T.ink,
+      background: "#0B1220",
       display: "flex",
       fontFamily: "'IBM Plex Sans', sans-serif",
       color: "#fff",

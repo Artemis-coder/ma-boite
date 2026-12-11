@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Input } from "antd";
+import { Input, Switch } from "antd";
 import { T } from "../lib/theme";
 import { Card, Field, Btn } from "./ui";
 
@@ -35,12 +35,10 @@ export function Parametres({ entreprise, onSaveParametres, notify, canEdit = tru
         ["notifEcheance", "Rappel avant échéance de facture"],
         ["relanceAuto", "Relances automatiques par e-mail"],
       ].map(([k, label]) => (
-        <div key={k} onClick={() => toggle(k)} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 0", borderBottom: `1px solid ${T.line}`, cursor: canEdit ? "pointer" : "default", opacity: canEdit ? 1 : 0.6 }}>
-          <div style={{ width: 34, height: 18, borderRadius: 10, background: form[k] ? T.teal : T.line, position: "relative", transition: "background .15s" }}>
-            <div style={{ width: 14, height: 14, borderRadius: "50%", background: "#fff", position: "absolute", top: 2, left: form[k] ? 18 : 2, transition: "left .15s" }} />
-          </div>
-          <span style={{ fontSize: 13 }}>{label}</span>
-        </div>
+        <label key={k} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderBottom: `1px solid ${T.line}`, cursor: canEdit ? "pointer" : "default" }}>
+          <Switch size="small" checked={!!form[k]} disabled={!canEdit} onChange={() => toggle(k)} />
+          <span style={{ fontSize: 13, opacity: canEdit ? 1 : 0.6 }}>{label}</span>
+        </label>
       ))}
 
       {error && (

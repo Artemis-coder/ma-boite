@@ -359,7 +359,7 @@ export function PortalPrestataire({ entrepriseId, userId, entreprise, onLogout }
                         <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 13, fontWeight: 600, color: termine ? T.teal : bloquee ? T.brick : T.ink }}>
                           {statut}
                         </span>
-                        <span style={{ fontSize: 11, color: T.inkSoft, fontFamily: "'IBM Plex Mono', monospace", background: "#fff", padding: "2px 8px", borderRadius: 12 }}>
+                        <span style={{ fontSize: 11, color: T.inkSoft, fontFamily: "'IBM Plex Mono', monospace", background: T.paper, padding: "2px 8px", borderRadius: 12 }}>
                           {colonneTaches.length}
                         </span>
                       </div>

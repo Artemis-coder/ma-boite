@@ -207,7 +207,7 @@ export function Messages({ entreprise, currentUserId, userRole, prestataire, con
                 width: 48,
                 height: 48,
                 borderRadius: "50%",
-                background: "linear-gradient(135deg, " + T.gold + ", " + T.teal + ")",
+                background: "linear-gradient(135deg, " + T.secondary + ", " + T.teal + ")",
                 color: "#fff",
                 display: "flex",
                 alignItems: "center",

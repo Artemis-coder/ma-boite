@@ -108,7 +108,7 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
               padding: "12px 14px", marginTop: 10, display: "flex", alignItems: "center", gap: 12
             }}>
               <div style={{
-                width: 38, height: 38, borderRadius: 10, background: T.ink, color: "#fff",
+                width: 38, height: 38, borderRadius: 10, background: T.invert, color: T.invertFg,
                 display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 16
               }}>
                 {selectedClient.societe?.[0] || selectedClient.nom?.[0] || "C"}
@@ -171,7 +171,7 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
               }}>
                 <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 10 }}>
                   <div style={{
-                    width: 22, height: 22, borderRadius: 6, background: T.ink, color: "#fff",
+                    width: 22, height: 22, borderRadius: 6, background: T.invert, color: T.invertFg,
                     display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700
                   }}>
                     {index + 1}
@@ -323,7 +323,7 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
 
       {/* RIGHT COLUMN: Real-Time Live Preview Canvas */}
       <div className="theme-light" style={{
-        flex: "1 1 480px", minWidth: 320, background: "#F4F6F9",
+        flex: "1 1 480px", minWidth: 320, background: T.bg,
         border: `1px solid ${T.line}`, borderRadius: 14, padding: 20,
         position: "sticky", top: 10
       }}>
@@ -336,7 +336,7 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
             <button
               onClick={() => window.print()}
               style={{
-                background: "#fff", border: `1px solid ${T.line}`, borderRadius: 8,
+                background: T.paper, border: `1px solid ${T.line}`, borderRadius: 8,
                 padding: "6px 12px", fontSize: 12, color: T.ink, cursor: "pointer",
                 display: "flex", alignItems: "center", gap: 5
               }}
@@ -346,8 +346,8 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
           </div>
         </div>
 
-        {/* Paper Document Container */}
-        <div style={{
+        {/* Paper Document Container — toujours rendu « papier » (clair), même en mode sombre */}
+        <div className="theme-light" style={{
           background: "#ffffff", borderRadius: 12,
           boxShadow: "0 10px 28px rgba(22, 33, 58, 0.06)", border: `1px solid ${T.line}`,
           padding: 24, fontSize: 12.5, color: T.ink
@@ -359,7 +359,7 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
                 <div style={{
                   width: 28, height: 28, borderRadius: 6, background: T.gold,
                   display: "flex", alignItems: "center", justifyContent: "center",
-                  fontWeight: 700, fontSize: 14, color: "#fff"
+                  fontWeight: 700, fontSize: 14, color: T.goldFg
                 }}>
                   M
                 </div>
@@ -374,7 +374,7 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
 
             <div style={{ textAlign: "right" }}>
               <div style={{
-                display: "inline-block", background: T.ink, color: "#fff",
+                display: "inline-block", background: T.invert, color: T.invertFg,
                 padding: "4px 10px", borderRadius: 6, fontSize: 11, fontWeight: 700, textTransform: "uppercase"
               }}>
                 {docTitle}

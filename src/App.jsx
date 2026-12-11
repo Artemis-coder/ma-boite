@@ -60,6 +60,12 @@ const GLOBAL_STYLE = `
   .kpi-card:hover { box-shadow: 0 4px 14px ${alpha(T.ink, 8)}; transform: translateY(-1px); }
   .ant-menu-dark .ant-menu-submenu-selected > .ant-menu-submenu-title { color: #fff !important; }
   .ant-menu-dark .ant-menu-submenu-selected > .ant-menu-submenu-title .ant-menu-item-icon { color: ${T.gold}; }
+  [data-theme="dark"] .app-sidebar { border-inline-end: 1px solid ${T.line}; }
+  [data-theme="dark"] .ant-menu-dark .ant-menu-item-selected { box-shadow: inset 3px 0 0 ${T.gold}; }
+  [data-theme="dark"] .app-header { box-shadow: 0 1px 0 ${T.line}; }
+  [data-theme="dark"] .ant-card { box-shadow: none; }
+  [data-theme="dark"] .recharts-cartesian-axis-tick-value { fill: ${T.inkSoft}; }
+  [data-theme="dark"] .recharts-default-tooltip { background: #1A2234 !important; border-color: ${T.line} !important; border-radius: 10px; }
   .nav-overlay { display: none; }
   .mobile-tabbar { display: none; }
   .modal-handle, .notifs-handle { display: none; }

@@ -26,17 +26,27 @@ export function useAuth() {
   const loadProfile = useCallback(async (userId) => {
     if (!userId) { setProfile(null); return; }
     const pending = readPending();
-    await db.rpc("ensure_profile", {
-      p_nom_complet: pending?.nomComplet || null,
-      p_entreprise_nom: pending?.entrepriseNom || null,
-    });
-    sessionStorage.removeItem(PENDING_KEY);
-    const { data, error } = await db
-      .from("profiles")
-      .select("id, entreprise_id, nom_complet, email, role, entreprises(*)")
-      .eq("id", userId)
-      .single();
-    if (!error) setProfile(data);
+    // Juste après une inscription, le jeton de session peut mettre un instant
+    // à être accepté par la Data API (403) : on réessaie avec un délai croissant
+    // et on ne supprime les infos d'inscription qu'une fois le profil créé.
+    for (let attempt = 0; attempt < 8; attempt++) {
+      if (attempt > 0) await new Promise((r) => setTimeout(r, 400 * attempt));
+      const { error: rpcError } = await db.rpc("ensure_profile", {
+        p_nom_complet: pending?.nomComplet || null,
+        p_entreprise_nom: pending?.entrepriseNom || null,
+      });
+      if (rpcError) continue;
+      const { data, error } = await db
+        .from("profiles")
+        .select("id, entreprise_id, nom_complet, email, role, entreprises(*)")
+        .eq("id", userId)
+        .maybeSingle();
+      if (!error && data) {
+        sessionStorage.removeItem(PENDING_KEY);
+        setProfile(data);
+        return;
+      }
+    }
   }, []);
 
   useEffect(() => {

@@ -50,7 +50,7 @@ export function MessageBubble({
             borderTopLeftRadius: showSender && !isOwn ? 4 : 18,
             borderTopRightRadius: showSender && isOwn ? 4 : 18,
             background: isOwn
-              ? `linear-gradient(135deg, ${T.gold}, ${alpha(T.gold, 85)})`
+              ? `linear-gradient(135deg, ${T.secondary}, ${alpha(T.secondary, 85)})`
               : T.paper,
             color: isOwn ? "#fff" : T.ink,
             boxShadow: isOwn
