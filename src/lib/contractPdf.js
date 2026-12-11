@@ -1,5 +1,5 @@
 const INK = [22, 33, 58];
-const GOLD = [201, 138, 43];
+const GOLD = [30, 69, 251]; // couleur secondaire #1E45FB (lisible à l'impression)
 const GREY = [91, 100, 122];
 const SIGNATURE_INK = [31, 122, 99];
 import { db } from "./db";

@@ -50,7 +50,7 @@ export function Rapports({ factures, clients, entreprise, notify }) {
 
   const kpis = [
     { label: "Montant Total Encaissé", value: fmt(totalEncaisse), sub: "Paiements partiels & totaux reçus", tone: T.teal, icon: DollarSign },
-    { label: "Reste à Recouvrer", value: fmt(resteARecouvrer), sub: "Solde des factures en cours", tone: T.gold, icon: Clock },
+    { label: "Reste à Recouvrer", value: fmt(resteARecouvrer), sub: "Solde des factures en cours", tone: T.accent, icon: Clock },
     { label: "TVA Collectée (18%)", value: fmt(totalTVA), sub: "Cumul TVA toutes factures", tone: T.slate, icon: Receipt },
     { label: "Santé Recouvrement", value: `${payeesCount} réglées`, sub: enRetardCount > 0 ? `${enRetardCount} facture(s) en retard` : "Échéances à jour", tone: enRetardCount > 0 ? T.brick : T.teal, icon: enRetardCount > 0 ? AlertCircle : CheckCircle2 },
   ];
@@ -143,7 +143,7 @@ export function Rapports({ factures, clients, entreprise, notify }) {
               <Tooltip formatter={(v) => fmt(v)} contentStyle={tooltipStyle} cursor={{ fill: P.hover }} />
               <Bar dataKey="total" radius={[0, 6, 6, 0]}>
                 {topClients.map((entry) => (
-                  <Cell key={entry.nom} fill={P.gold} />
+                  <Cell key={entry.nom} fill={P.secondary} />
                 ))}
               </Bar>
             </BarChart>

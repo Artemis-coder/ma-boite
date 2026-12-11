@@ -89,7 +89,7 @@ export function DocPreview({ doc, client, onDownload, onEdit, lockedNote, editNo
           <span>TVA (18%)</span><span style={{ fontFamily: "'IBM Plex Mono', monospace" }}>{fmt(t.tva)}</span>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 16, fontWeight: 600, marginTop: 6 }}>
-          <span>Total TTC</span><span style={{ fontFamily: "'IBM Plex Mono', monospace", color: T.gold }}>{fmt(t.ttc)}</span>
+          <span>Total TTC</span><span style={{ fontFamily: "'IBM Plex Mono', monospace", color: T.accent }}>{fmt(t.ttc)}</span>
         </div>
       </div>
 
@@ -99,7 +99,7 @@ export function DocPreview({ doc, client, onDownload, onEdit, lockedNote, editNo
         </div>
       )}
       {editNote && (
-        <div style={{ display: "flex", gap: 8, alignItems: "flex-start", background: T.goldSoft, color: T.gold, borderRadius: 8, padding: "10px 12px", fontSize: 12.5, marginBottom: 16 }}>
+        <div style={{ display: "flex", gap: 8, alignItems: "flex-start", background: T.goldSoft, color: T.accent, borderRadius: 8, padding: "10px 12px", fontSize: 12.5, marginBottom: 16 }}>
           <AlertTriangle size={14} style={{ marginTop: 1, flexShrink: 0 }} />{editNote}
         </div>
       )}

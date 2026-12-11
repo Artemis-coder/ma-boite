@@ -38,8 +38,8 @@ export function DashboardAdmin({ factures, devis, clients, setView }) {
 
   const kpis = [
     { label: "Montant Total Encaissé", value: fmt(montantEncaisse), sub: "Paiements partiels inclus", tone: T.teal, icon: DollarSign },
-    { label: "Paiements Partiels Reçus", value: fmt(paiementsPartiels), sub: "Acomptes & versements", tone: T.gold, icon: PieChart },
-    { label: "Factures Impayées", value: `${impayees.length}`, sub: "Règlements en attente", tone: T.gold, icon: Receipt, onClick: () => setView("factures") },
+    { label: "Paiements Partiels Reçus", value: fmt(paiementsPartiels), sub: "Acomptes & versements", tone: T.accent, icon: PieChart },
+    { label: "Factures Impayées", value: `${impayees.length}`, sub: "Règlements en attente", tone: T.accent, icon: Receipt, onClick: () => setView("factures") },
     { label: "Factures en Retard", value: `${enRetard}`, sub: "Échéances dépassées", tone: T.brick, icon: AlertTriangle, onClick: () => setView("factures") },
     { label: "Devis en Attente", value: `${devisEnAttente}`, sub: "À relancer ou signer", tone: T.slate, icon: FileText, onClick: () => setView("devis") },
     { label: "Projets Terminés", value: `${projetsTermines}`, sub: "Clôturés avec succès", tone: T.teal, icon: CheckCircle2, onClick: () => setView("factures") },
@@ -67,8 +67,8 @@ export function DashboardAdmin({ factures, devis, clients, setView }) {
             <LineChart data={historique}>
               <defs>
                 <linearGradient id="gradCa" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={P.gold} stopOpacity={0.25} />
-                  <stop offset="95%" stopColor={P.gold} stopOpacity={0} />
+                  <stop offset="5%" stopColor={P.secondary} stopOpacity={0.25} />
+                  <stop offset="95%" stopColor={P.secondary} stopOpacity={0} />
                 </linearGradient>
               </defs>
               <CartesianGrid stroke={P.line} vertical={false} strokeDasharray="3 3" />
@@ -76,7 +76,7 @@ export function DashboardAdmin({ factures, devis, clients, setView }) {
               <YAxis tick={{ fontSize: 11, fill: P.inkSoft }} axisLine={false} tickLine={false} width={40} tickFormatter={(v) => `${v / 1000}k`} />
               <Tooltip formatter={(v) => fmt(v)} contentStyle={tooltipStyle} />
               <Area type="monotone" dataKey="ca" stroke="none" fill="url(#gradCa)" />
-              <Line type="monotone" dataKey="ca" stroke={P.gold} strokeWidth={2.5} dot={{ r: 3, fill: P.gold, strokeWidth: 0 }} activeDot={{ r: 5, fill: P.gold, stroke: P.paper, strokeWidth: 2 }} />
+              <Line type="monotone" dataKey="ca" stroke={P.secondary} strokeWidth={2.5} dot={{ r: 3, fill: P.secondary, strokeWidth: 0 }} activeDot={{ r: 5, fill: P.secondary, stroke: P.paper, strokeWidth: 2 }} />
             </LineChart>
           </ResponsiveContainer>
         </Card>

@@ -1,4 +1,5 @@
 import React, { useMemo, useEffect, useRef, useState, useCallback } from "react";
+import { Input } from "antd";
 import { Paperclip, Send, Smile, Search, X, Reply, ArrowDown } from "lucide-react";
 import { T, alpha } from "../lib/theme";
 import { MessageBubble } from "./MessageBubble";
@@ -328,7 +329,7 @@ export function Messages({ entreprise, currentUserId, userRole, prestataire, con
                   justifyContent: "center",
                   flexShrink: 0,
                 }}>
-                  <Reply size={16} style={{ color: T.gold }} />
+                  <Reply size={16} style={{ color: T.accent }} />
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 12, fontWeight: 600, color: T.ink }}>
@@ -439,27 +440,13 @@ export function Messages({ entreprise, currentUserId, userRole, prestataire, con
                 <Paperclip size={20} />
               </button>
               <div style={{ flex: 1, position: "relative" }}>
-                <textarea
+                <Input.TextArea
                   ref={textareaRef}
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   placeholder={replyingTo ? `Répondre à ${getSenderName(replyingTo.senderId)}...` : "Écrivez votre message..."}
-                  rows={1}
-                  style={{
-                    width: "100%",
-                    resize: "none",
-                    border: `1px solid ${T.line}`,
-                    borderRadius: 24,
-                    padding: "10px 44px 10px 16px",
-                    fontSize: 14,
-                    lineHeight: 1.5,
-                    background: T.bg,
-                    color: T.ink,
-                    outline: "none",
-                    fontFamily: "inherit",
-                    minHeight: 40,
-                    maxHeight: 120,
-                  }}
+                  autoSize={{ minRows: 1, maxRows: 5 }}
+                  style={{ borderRadius: 20, paddingRight: 44, background: T.bg }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { Plus, Menu } from "lucide-react";
-import { T, alpha } from "../lib/theme";
+import { Plus, Menu as MenuIcon } from "lucide-react";
+import { Avatar, Button, List, Menu } from "antd";
+import { T } from "../lib/theme";
 import { BottomSheet } from "./ui";
 
 function TabItem({ tab, active, onSelect }) {
@@ -9,7 +10,7 @@ function TabItem({ tab, active, onSelect }) {
     <button onClick={() => onSelect(tab.key)} style={{
       flex: 1, minWidth: 0, minHeight: 48, background: "none", border: "none", cursor: "pointer",
       display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3,
-      color: active ? T.gold : T.inkSoft, padding: "6px 2px 8px",
+      color: active ? T.accent : T.inkSoft, padding: "6px 2px 8px",
     }}>
       <Icon size={22} strokeWidth={active ? 2.4 : 1.8} />
       <span style={{ fontSize: 10, fontWeight: active ? 700 : 600, letterSpacing: 0.2 }}>{tab.label}</span>
@@ -41,78 +42,46 @@ export function MobileTabBar({ tabs = [], quickActions = [], menuItems = [], vie
           {firstTabs.map((t) => <TabItem key={t.key} tab={t} active={t.key === view} onSelect={setView} />)}
           {canCreate && (
             <div style={{ width: 72, position: "relative", flexShrink: 0 }}>
-              <button onClick={() => setSheetOpen(true)} title="Créer" style={{
-                position: "absolute", left: "50%", bottom: 14, transform: "translateX(-50%)",
-                width: 52, height: 52, borderRadius: "50%", border: `4px solid ${T.paper}`,
-                background: `linear-gradient(135deg, ${T.gold} 0%, #D49D43 100%)`, color: "#fff",
-                boxShadow: "0 6px 16px rgba(201,138,43,.45)", cursor: "pointer",
-                display: "flex", alignItems: "center", justifyContent: "center",
-              }}>
-                <Plus size={24} strokeWidth={2.2} />
-              </button>
+              <Button type="primary" shape="circle" onClick={() => setSheetOpen(true)} title="Créer" aria-label="Créer"
+                icon={<Plus size={24} strokeWidth={2.2} />}
+                style={{ position: "absolute", left: "50%", bottom: 14, transform: "translateX(-50%)", width: 54, height: 54, border: `4px solid ${T.paper}`, boxShadow: "0 6px 16px rgba(205,242,43,.45)" }} />
             </div>
           )}
           {lastTabs.map((t) => <TabItem key={t.key} tab={t} active={t.key === view} onSelect={setView} />)}
-          <TabItem tab={{ key: "__menu__", label: "Menu", icon: Menu }} active={menuActive} onSelect={openMenu} />
+          <TabItem tab={{ key: "__menu__", label: "Menu", icon: MenuIcon }} active={menuActive} onSelect={openMenu} />
         </div>
       </nav>
 
       <BottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Créer">
-        <div style={{ padding: "8px 16px 18px", display: "flex", flexDirection: "column", gap: 8 }}>
-          {quickActions.map((a) => {
+        <List
+          style={{ padding: "4px 12px 16px" }}
+          dataSource={quickActions}
+          renderItem={(a) => {
             const Icon = a.icon;
             return (
-              <button key={a.kind} onClick={() => launch(a.kind)} style={{
-                display: "flex", alignItems: "center", gap: 14, minHeight: 60, width: "100%",
-                background: T.paper, border: `1px solid ${T.line}`, borderRadius: 14,
-                padding: "10px 14px", cursor: "pointer", textAlign: "left",
-                fontFamily: "'IBM Plex Sans', sans-serif",
-              }}>
-                <span style={{
-                  width: 40, height: 40, borderRadius: 12, background: T.goldSoft, color: T.gold,
-                  display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
-                }}>
-                  <Icon size={19} />
-                </span>
-                <span style={{ minWidth: 0 }}>
-                  <span style={{ display: "block", fontSize: 13.5, fontWeight: 600, color: T.ink }}>{a.label}</span>
-                  <span style={{ display: "block", fontSize: 11.5, color: T.inkSoft, marginTop: 1 }}>{a.sub}</span>
-                </span>
-              </button>
+              <List.Item onClick={() => launch(a.kind)} style={{ cursor: "pointer", paddingInline: 8 }}>
+                <List.Item.Meta
+                  avatar={<Avatar shape="square" size={40} style={{ background: T.goldSoft, color: T.accent }} icon={<Icon size={19} />} />}
+                  title={a.label}
+                  description={a.sub}
+                />
+              </List.Item>
             );
-          })}
-        </div>
+          }}
+        />
       </BottomSheet>
 
       <BottomSheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Menu">
-        <div style={{ padding: "8px 16px 18px", display: "flex", flexDirection: "column", gap: 10 }}>
-          {menuItems.map((item) => {
+        <Menu
+          mode="inline"
+          selectedKeys={[view]}
+          style={{ borderInlineEnd: 0, padding: "4px 8px 16px" }}
+          items={menuItems.map((item) => {
             const Icon = item.icon;
-            const active = item.key === view;
-            return (
-              <button key={item.key} onClick={() => { setView(item.key); setMenuOpen(false); }} style={{
-                display: "flex", alignItems: "center", gap: 14, minHeight: 56, width: "100%",
-                background: active ? T.goldSoft : T.paper,
-                border: `1px solid ${active ? alpha(T.gold, 20) : T.line}`,
-                borderRadius: 14,
-                padding: "12px 14px", cursor: "pointer", textAlign: "left",
-                fontFamily: "'IBM Plex Sans', sans-serif",
-              }}>
-                <span style={{
-                  width: 40, height: 40, borderRadius: 12,
-                  background: active ? alpha(T.gold, 13) : T.bg,
-                  color: active ? T.gold : T.inkSoft,
-                  display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
-                }}>
-                  <Icon size={19} />
-                </span>
-                <span style={{ minWidth: 0 }}>
-                  <span style={{ display: "block", fontSize: 14, fontWeight: active ? 700 : 600, color: active ? T.gold : T.ink }}>{item.label}</span>
-                </span>
-              </button>
-            );
+            return { key: item.key, icon: <Icon size={18} />, label: item.label, danger: item.key === "__logout__", style: { height: 48, lineHeight: "48px" } };
           })}
-        </div>
+          onClick={({ key }) => { setView(key); setMenuOpen(false); }}
+        />
       </BottomSheet>
     </>
   );

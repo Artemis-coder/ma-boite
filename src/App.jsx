@@ -45,10 +45,6 @@ const GLOBAL_STYLE = `
   * { box-sizing: border-box; }
   html, body { scroll-behavior: smooth; }
   body { margin: 0; -webkit-tap-highlight-color: transparent; background: ${T.bg}; }
-  input, select, textarea { transition: border-color .15s, box-shadow .15s; outline: none; }
-  input:focus, select:focus, textarea:focus { border-color: ${T.gold} !important; box-shadow: 0 0 0 3px ${alpha(T.gold, 18)}; }
-  table tbody tr { transition: background .12s; }
-  table tbody tr:hover { background: ${T.hover}; }
   button { font-family: inherit; touch-action: manipulation; }
   ::-webkit-scrollbar { width: 8px; height: 8px; }
   ::-webkit-scrollbar-thumb { background: ${T.line}; border-radius: 8px; }
@@ -60,16 +56,17 @@ const GLOBAL_STYLE = `
   @keyframes facturo-spin { to { transform: rotate(360deg); } }
   @keyframes fadeInUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
   button, a { transition: opacity .15s, transform .1s, box-shadow .15s; }
-  button:active { transform: scale(.97); }
   .kpi-card { transition: box-shadow .15s, transform .15s; }
   .kpi-card:hover { box-shadow: 0 4px 14px ${alpha(T.ink, 8)}; transform: translateY(-1px); }
+  .ant-menu-dark .ant-menu-submenu-selected > .ant-menu-submenu-title { color: #fff !important; }
+  .ant-menu-dark .ant-menu-submenu-selected > .ant-menu-submenu-title .ant-menu-item-icon { color: ${T.gold}; }
   .nav-overlay { display: none; }
   .mobile-tabbar { display: none; }
   .modal-handle, .notifs-handle { display: none; }
   .table-cards { display: none; }
   @media (max-width: 880px) {
     .mobile-tabbar { display: block; }
-    input, select, textarea { font-size: 16px !important; }
+    input, select, textarea, .ant-select-selection-item, .ant-select-selection-search-input { font-size: 16px !important; }
     .app-shell { min-height: 100vh; min-height: 100dvh; padding-top: env(safe-area-inset-top); }
     .app-sidebar { position: fixed; top: 0; left: 0; height: 100vh; height: 100dvh; z-index: 60; transform: translateX(-100%); transition: transform .25s ease; width: min(300px, 86vw) !important; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
     .app-sidebar.open { transform: translateX(0); box-shadow: 12px 0 32px ${alpha(T.sidebar, 25)}; }

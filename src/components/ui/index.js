@@ -11,3 +11,4 @@ export { EmptyState } from "./EmptyState";
 export { Spinner, LoadingState } from "./Spinner";
 export { Timeline } from "./Timeline";
 export { KpiBar } from "./KpiBar";
+export { DateInput } from "./DateInput";

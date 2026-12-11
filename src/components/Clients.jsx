@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
+import { Input, Segmented } from "antd";
 import { Plus, Pencil, Users as UsersIcon, UserCheck, UserPlus, FolderKanban, Mail, Phone } from "lucide-react";
-import { T, fmt, inputStyle } from "../lib/theme";
+import { T, fmt } from "../lib/theme";
 import { td } from "../lib/tableStyles";
 import { totals } from "../lib/helpers";
 import { TableShell, Btn, Modal, Field, Badge, Select, EmptyState, KpiBar } from "./ui";
@@ -24,7 +25,7 @@ export function Clients({ clients, onSaveClient, devis, factures, projets, notif
   const kpiItems = [
     { label: "Répertoire Total", value: `${totalClientsCount}`, sub: "Contacts enregistrés", tone: T.ink, icon: UsersIcon, onClick: () => setFiltre("Tous") },
     { label: "Clients Validés", value: `${clientsValidesCount}`, sub: "Comptes actifs avec factures", tone: T.teal, icon: UserCheck, onClick: () => setFiltre("Client") },
-    { label: "Prospects", value: `${prospectsCount}`, sub: "En cours de prospection", tone: T.gold, icon: UserPlus, onClick: () => setFiltre("Prospect") },
+    { label: "Prospects", value: `${prospectsCount}`, sub: "En cours de prospection", tone: T.accent, icon: UserPlus, onClick: () => setFiltre("Prospect") },
     { label: "Avec Projets En Cours", value: `${avecProjetsCount}`, sub: "Dossiers de réalisation actifs", tone: T.slate, icon: FolderKanban },
   ];
 
@@ -63,7 +64,7 @@ export function Clients({ clients, onSaveClient, devis, factures, projets, notif
             </div>
           )}
           {c.ville && <div>{c.ville}</div>}
-          {projet && <div style={{ fontSize: 11, color: T.gold, marginTop: 2 }}>Projet en cours : {projet.nom}</div>}
+          {projet && <div style={{ fontSize: 11, color: T.accent, marginTop: 2 }}>Projet en cours : {projet.nom}</div>}
         </div>
         {canEdit && (
           <div style={{ display: "flex", justifyContent: "flex-end" }}>
@@ -78,13 +79,7 @@ export function Clients({ clients, onSaveClient, devis, factures, projets, notif
     <div>
       <KpiBar items={kpiItems} />
       <div style={{ display: "flex", gap: 6, marginBottom: 14, flexWrap: "wrap" }}>
-        {["Tous", "Prospect", "Client"].map((f) => (
-          <button key={f} onClick={() => setFiltre(f)} style={{
-            padding: "6px 14px", borderRadius: 20, fontSize: 12, cursor: "pointer",
-            border: `1px solid ${filtre === f ? T.ink : T.line}`, background: filtre === f ? T.invert : T.paper,
-            color: filtre === f ? T.invertFg : T.inkSoft,
-          }}>{f === "Tous" ? "Tous" : f === "Prospect" ? "Prospects" : "Clients validés"}</button>
-        ))}
+        <Segmented value={filtre} onChange={setFiltre} options={["Tous", "Prospect", "Client"].map((f) => ({ value: f, label: f === "Tous" ? "Tous" : f === "Prospect" ? "Prospects" : "Clients validés" }))} />
       </div>
       <TableShell headers={["Nom", "Société", "Statut", "Email", "Téléphone", "Ville", ""]} onSearch={setQ}
         searchPlaceholder="Rechercher un client…"
@@ -167,13 +162,13 @@ function ClientForm({ data, onSave }) {
         </Select>
       </Field>
       <div className="grid-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-        <Field label="Nom du contact"><input style={inputStyle} value={form.nom} onChange={set("nom")} /></Field>
-        <Field label="Société"><input style={inputStyle} value={form.societe} onChange={set("societe")} /></Field>
-        <Field label="Email"><input style={inputStyle} value={form.email} onChange={set("email")} /></Field>
-        <Field label="Téléphone"><input style={inputStyle} value={form.tel} onChange={set("tel")} /></Field>
-        <Field label="Ville"><input style={inputStyle} value={form.ville} onChange={set("ville")} /></Field>
+        <Field label="Nom du contact"><Input value={form.nom} onChange={set("nom")} /></Field>
+        <Field label="Société"><Input value={form.societe} onChange={set("societe")} /></Field>
+        <Field label="Email"><Input value={form.email} onChange={set("email")} /></Field>
+        <Field label="Téléphone"><Input value={form.tel} onChange={set("tel")} /></Field>
+        <Field label="Ville"><Input value={form.ville} onChange={set("ville")} /></Field>
       </div>
-      <Field label="Notes"><textarea style={{ ...inputStyle, height: "auto", minHeight: 70, padding: "10px 12px" }} value={form.notes} onChange={set("notes")} /></Field>
+      <Field label="Notes"><Input.TextArea style={{ height: "auto", minHeight: 70, padding: "10px 12px" }} value={form.notes} onChange={set("notes")} /></Field>
       <Btn variant="gold" onClick={() => onSave(form)}>Enregistrer</Btn>
     </div>
   );

@@ -1,4 +1,4 @@
-// Design tokens for Facturo — palettes clair/sombre exposées en variables CSS.
+// Design tokens de Ma Bouate (primaire #CDF22B, secondaire #1E45FB) — palettes clair/sombre exposées en variables CSS.
 // Chaque token est référencé via var(--t-*) : le basculement de thème se fait
 // instantanément sur toute l'app sans re-render des composants.
 
@@ -9,8 +9,11 @@ export const PALETTES = {
     ink: "#16213A",
     inkSoft: "#5B647A",
     line: "#D9D6CC",
-    gold: "#C98A2B",
-    goldSoft: "#F3E3C6",
+    gold: "#CDF22B",
+    goldSoft: "#F2FBCF",
+    accent: "#1E45FB",
+    secondary: "#1E45FB",
+    secondarySoft: "#E3E9FF",
     teal: "#1F7A63",
     tealSoft: "#DCEDE6",
     brick: "#AE3B45",
@@ -23,7 +26,7 @@ export const PALETTES = {
     sidebar: "#16213A",
     invert: "#16213A",
     invertFg: "#FFFFFF",
-    goldFg: "#FFFFFF",
+    goldFg: "#141A05",
     brickSolid: "#AE3B45",
   },
   dark: {
@@ -32,8 +35,11 @@ export const PALETTES = {
     ink: "#EDF0F6",
     inkSoft: "#9AA3B8",
     line: "#2B3346",
-    gold: "#E0A63F",
-    goldSoft: "#3B3017",
+    gold: "#CDF22B",
+    goldSoft: "#2A3210",
+    accent: "#CDF22B",
+    secondary: "#1E45FB",
+    secondarySoft: "#18224A",
     teal: "#4CBE97",
     tealSoft: "#143229",
     brick: "#E06A72",
@@ -46,7 +52,7 @@ export const PALETTES = {
     sidebar: "#101726",
     invert: "#EDF0F6",
     invertFg: "#101623",
-    goldFg: "#221605",
+    goldFg: "#141A05",
     brickSolid: "#B23A45",
   },
 };
@@ -70,6 +76,9 @@ export const T = {
   line: css("line"),
   gold: css("gold"),
   goldSoft: css("goldSoft"),
+  accent: css("accent"),
+  secondary: css("secondary"),
+  secondarySoft: css("secondarySoft"),
   teal: css("teal"),
   tealSoft: css("tealSoft"),
   brick: css("brick"),

@@ -33,5 +33,19 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        // Bibliothèques lourdes dans des fichiers séparés : mise en cache plus
+        // efficace et chaque fichier reste sous la limite de précache du PWA.
+        codeSplitting: {
+          groups: [
+            { name: "antd", test: /node_modules[\\/](antd|@ant-design|rc-[^\\/]+|@rc-component)[\\/]/, priority: 20 },
+            { name: "charts", test: /node_modules[\\/](recharts|d3-[^\\/]+|victory-vendor)[\\/]/, priority: 15 },
+          ],
+        },
+      },
+    },
+  },
   server: { port: 5173 },
 });

@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
+import { Input, Segmented, Tag } from "antd";
 import { Plus, Printer, Trash2, CheckCircle2, Receipt, Clock, AlertTriangle, DollarSign, MessageCircle, Eye } from "lucide-react";
-import { T, fmt, inputStyle } from "../lib/theme";
+import { T, fmt } from "../lib/theme";
 import { td } from "../lib/tableStyles";
 import { totals, montantEncaisseTotal } from "../lib/helpers";
-import { TableShell, Btn, Modal, Badge, Field, Select, EmptyState, Timeline, KpiBar } from "./ui";
+import { TableShell, Btn, Modal, Badge, Field, Select, EmptyState, Timeline, KpiBar, DateInput } from "./ui";
 import { DocBuilder } from "./DocBuilder";
 import { DocPreview } from "./DocPreview";
 import { ReminderComposer } from "./ReminderComposer";
@@ -41,7 +42,7 @@ export function Factures({ factures, clients, produits, projets, paiements = [],
   const kpiItems = [
     { label: "Total Factures", value: `${totalFacturesCount}`, sub: "Toutes factures émises", tone: T.ink, icon: Receipt, onClick: () => setFilter("Tous") },
     { label: "Factures Payées", value: `${payeesCount}`, sub: "Règlements intégralement perçus", tone: T.teal, icon: CheckCircle2, onClick: () => setFilter("Payée") },
-    { label: "En Attente / Partiel", value: `${impayeesCount}`, sub: "Règlements en cours", tone: T.gold, icon: Clock, onClick: () => setFilter("Envoyée") },
+    { label: "En Attente / Partiel", value: `${impayeesCount}`, sub: "Règlements en cours", tone: T.accent, icon: Clock, onClick: () => setFilter("Envoyée") },
     { label: "Factures en Retard", value: `${enRetardCount}`, sub: "Échéances dépassées", tone: T.brick, icon: AlertTriangle, onClick: () => setFilter("En retard") },
     { label: "Total Encaissé", value: fmt(totalEncaisse), sub: "Règlements cumulés perçus", tone: T.teal, icon: DollarSign },
   ];
@@ -119,22 +120,12 @@ export function Factures({ factures, clients, produits, projets, paiements = [],
       <KpiBar items={kpiItems} />
       <div style={{ display: "flex", gap: 6, marginBottom: 14, flexWrap: "wrap", justifyContent: "space-between" }}>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {statuts.map((s) => (
-            <button key={s} onClick={() => setFilter(s)} style={{
-              padding: "6px 14px", borderRadius: 20, fontSize: 12, cursor: "pointer",
-              border: `1px solid ${filter === s ? T.ink : T.line}`, background: filter === s ? T.invert : T.paper,
-              color: filter === s ? T.invertFg : T.inkSoft,
-            }}>{s}</button>
-          ))}
+          <Segmented value={filter} onChange={setFilter} options={statuts.map((s) => ({ value: s, label: s }))} />
         </div>
-        <button onClick={() => setProjetsTerminesUniquement(!projetsTerminesUniquement)} style={{
-          display: "flex", alignItems: "center", gap: 6, padding: "6px 14px", borderRadius: 20, fontSize: 12, cursor: "pointer",
-          border: `1px solid ${projetsTerminesUniquement ? T.teal : T.line}`,
-          background: projetsTerminesUniquement ? T.tealSoft : T.paper,
-          color: projetsTerminesUniquement ? T.teal : T.inkSoft,
-        }}>
+        <Tag.CheckableTag checked={projetsTerminesUniquement} onChange={setProjetsTerminesUniquement}
+          style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 12px", borderRadius: 20, border: `1px solid ${T.line}` }}>
           <CheckCircle2 size={13} /> Projets terminés uniquement
-        </button>
+        </Tag.CheckableTag>
       </div>
       <TableShell headers={["N°", "Client", "Projet", "Échéance", "Montant TTC", "Statut", ""]} onSearch={() => {}} searchPlaceholder="Rechercher…"
         items={list} renderCard={renderCard}
@@ -270,8 +261,8 @@ function PaiementForm({ facture, onSave }) {
   return (
     <div>
       <div style={{ fontSize: 13, color: T.inkSoft, marginBottom: 14 }}>Reste à payer : <b style={{ fontFamily: "'IBM Plex Mono', monospace", color: T.ink }}>{fmt(resteA)}</b></div>
-      <Field label="Montant reçu (FCFA)"><input type="number" style={inputStyle} value={montant} onChange={(e) => setMontant(e.target.value)} /></Field>
-      <Field label="Date d'encaissement"><input type="date" style={inputStyle} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+      <Field label="Montant reçu (FCFA)"><Input type="number" value={montant} onChange={(e) => setMontant(e.target.value)} /></Field>
+      <Field label="Date d'encaissement"><DateInput value={date} onChange={(e) => setDate(e.target.value)} /></Field>
       <Field label="Mode de paiement">
         <Select value={mode} onChange={(e) => setMode(e.target.value)}>
           {["Espèces", "Virement", "Mobile Money", "Chèque", "Carte bancaire"].map((m) => <option key={m}>{m}</option>)}

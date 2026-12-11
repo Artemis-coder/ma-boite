@@ -1,11 +1,11 @@
 import React from "react";
-import { T } from "../../lib/theme";
+import { Form } from "antd";
 
-export function Field({ label, children }) {
+// Libellé + champ -> antd Form.Item (mise en page verticale).
+export function Field({ label, children, help, required }) {
   return (
-    <label style={{ display: "block", marginBottom: 14 }}>
-      <div style={{ fontSize: 11.5, color: T.inkSoft, marginBottom: 5, fontWeight: 600, letterSpacing: 0.3 }}>{label}</div>
+    <Form.Item label={label} help={help} required={required} layout="vertical" style={{ marginBottom: 14 }} colon={false}>
       {children}
-    </label>
+    </Form.Item>
   );
 }

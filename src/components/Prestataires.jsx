@@ -1,14 +1,15 @@
 import React, { useState } from "react";
+import { Button, Checkbox, Input } from "antd";
 import {
   Handshake, Users, UserCheck, ClipboardList, FileSignature,
   Plus, Pencil, Trash2, X, Mail, Phone, Building2, Link2, FolderKanban,
   MailPlus, Check, Copy, MessageCircle, AlertTriangle, CalendarClock,
 } from "lucide-react";
-import { T, inputStyle } from "../lib/theme";
+import { T } from "../lib/theme";
 import { td } from "../lib/tableStyles";
 import { alerteTache, SEUIL_ALERTE_JOURS } from "../lib/helpers";
 import { SITE_URL } from "../lib/siteUrl";
-import { TableShell, Btn, Modal, Field, Select, Badge, Card, EmptyState, KpiBar, Timeline } from "./ui";
+import { TableShell, Btn, Modal, Field, Select, Badge, Card, EmptyState, KpiBar, Timeline, DateInput } from "./ui";
 
 export const TYPES_PROJET = ["Design graphique", "Développement web", "Audiovisuel", "Marketing", "Rédaction", "Autre"];
 export const TYPES_CONTRAT = ["Prestation de service", "Sous-traitance", "Freelance", "Partenariat"];
@@ -45,7 +46,7 @@ export function badgeAlerte(alr) {
   if (alr.level === "retard") return <Badge statut="En retard" />;
   return (
     <span style={{
-      background: T.goldSoft, color: T.gold, fontFamily: "'IBM Plex Mono', monospace",
+      background: T.goldSoft, color: T.accent, fontFamily: "'IBM Plex Mono', monospace",
       fontSize: 10.5, letterSpacing: 0.4, textTransform: "uppercase", padding: "3px 8px",
       borderRadius: 20, border: `1px solid ${T.gold}33`, whiteSpace: "nowrap", fontWeight: 600,
     }}>{alr.jours === 0 ? "Aujourd'hui" : `J-${alr.jours}`}</span>
@@ -78,7 +79,7 @@ export function Prestataires({ projets, prestataires, liens, taches = [], contra
 
   const kpis = [
     { label: "Total Prestataires", value: `${totalPrestataires}`, sub: "Partenaires enregistrés", tone: T.ink, icon: Users },
-    { label: "Prestataires Actifs", value: `${actifsCount}`, sub: "Sur un projet en cours", tone: T.gold, icon: UserCheck },
+    { label: "Prestataires Actifs", value: `${actifsCount}`, sub: "Sur un projet en cours", tone: T.accent, icon: UserCheck },
     { label: "Missions en Cours", value: `${missionsEnCours}`, sub: `${tachesEnAlerte} tâche${tachesEnAlerte > 1 ? "s" : ""} en alerte`, tone: T.teal, icon: ClipboardList },
     { label: "Comptes connectés", value: `${comptesLies}`, sub: "Avec accès à leur espace", tone: T.slate, icon: UserCheck },
   ];
@@ -206,7 +207,7 @@ export function Prestataires({ projets, prestataires, liens, taches = [], contra
           </p>
           {canDelete && liensDe(deleting.id).length > 0 && (
             <label style={{ display: "flex", alignItems: "flex-start", gap: 10, background: T.bg, border: `1px solid ${T.line}`, borderRadius: 10, padding: "10px 12px", marginBottom: 14, fontSize: 12.5, color: T.ink, cursor: "pointer", lineHeight: 1.5 }}>
-              <input type="checkbox" checked={supprimerAussiProjets} onChange={(e) => setSupprimerAussiProjets(e.target.checked)} style={{ marginTop: 2, accentColor: T.brick }} />
+              <Checkbox checked={supprimerAussiProjets} onChange={(e) => setSupprimerAussiProjets(e.target.checked)} style={{ marginTop: 2, accentColor: T.brick }} />
               <span>
                 Supprimer aussi <b>{liensDe(deleting.id).length} projet{liensDe(deleting.id).length > 1 ? "s" : ""}</b> lié{liensDe(deleting.id).length > 1 ? "s" : ""} au prestataire.
                 <span style={{ display: "block", color: T.inkSoft, marginTop: 2 }}>Les devis et factures rattachés à ces projets seront conservés et détachés.</span>
@@ -234,8 +235,8 @@ export function Prestataires({ projets, prestataires, liens, taches = [], contra
             </div>
           )}
           <p style={{ fontSize: 11.5, color: T.inkSoft, marginBottom: 8 }}>En secours, vous pouvez aussi partager ce message vous-même :</p>
-          <textarea readOnly value={buildMessagePrestataire(invitationResultat.prestataire, invitationResultat.emailError)}
-            style={{ ...inputStyle, height: "auto", minHeight: 140, padding: "10px 12px", fontSize: 12, lineHeight: 1.6, marginBottom: 14 }} />
+          <Input.TextArea readOnly value={buildMessagePrestataire(invitationResultat.prestataire, invitationResultat.emailError)}
+            style={{ height: "auto", minHeight: 140, padding: "10px 12px", fontSize: 12, lineHeight: 1.6, marginBottom: 14 }} />
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <Btn variant="ghost" icon={Copy} onClick={() => copierMessage(buildMessagePrestataire(invitationResultat.prestataire, invitationResultat.emailError), notify)}>Copier le message</Btn>
             <a href={`https://wa.me/?text=${encodeURIComponent(buildMessagePrestataire(invitationResultat.prestataire, invitationResultat.emailError))}`} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none" }}>
@@ -290,10 +291,10 @@ function PrestataireForm({ data, onSave }) {
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   return (
     <div>
-      <Field label="Nom du prestataire *"><input style={inputStyle} value={form.nom} onChange={set("nom")} placeholder="Ex. Awa Diop" /></Field>
-      <Field label="Société / Structure"><input style={inputStyle} value={form.societe} onChange={set("societe")} placeholder="Ex. Studio Créatif SARL" /></Field>
-      <Field label="E-mail"><input type="email" style={inputStyle} value={form.email} onChange={set("email")} placeholder="contact@exemple.com" /></Field>
-      <Field label="Téléphone"><input style={inputStyle} value={form.tel} onChange={set("tel")} placeholder="+221 ..." /></Field>
+      <Field label="Nom du prestataire *"><Input value={form.nom} onChange={set("nom")} placeholder="Ex. Awa Diop" /></Field>
+      <Field label="Société / Structure"><Input value={form.societe} onChange={set("societe")} placeholder="Ex. Studio Créatif SARL" /></Field>
+      <Field label="E-mail"><Input type="email" value={form.email} onChange={set("email")} placeholder="contact@exemple.com" /></Field>
+      <Field label="Téléphone"><Input value={form.tel} onChange={set("tel")} placeholder="+221 ..." /></Field>
       <Field label="Type de projet (domaine d'expertise)">
         <Select value={form.typeProjet} onChange={set("typeProjet")}>
           {TYPES_PROJET.map((t) => <option key={t} value={t}>{t}</option>)}
@@ -304,7 +305,7 @@ function PrestataireForm({ data, onSave }) {
           {TYPES_CONTRAT.map((t) => <option key={t} value={t}>{t}</option>)}
         </Select>
       </Field>
-      <Field label="Notes"><textarea style={{ ...inputStyle, height: "auto", minHeight: 80, padding: "10px 12px" }} value={form.notes} onChange={set("notes")} /></Field>
+      <Field label="Notes"><Input.TextArea style={{ height: "auto", minHeight: 80, padding: "10px 12px" }} value={form.notes} onChange={set("notes")} /></Field>
       <Btn variant="gold" onClick={() => onSave(form)}>Enregistrer</Btn>
     </div>
   );
@@ -400,9 +401,7 @@ function PrestataireDetail({ prestataire, projetsLies, projetDe, projetsDisponib
               {lien.mission && <span style={{ color: T.inkSoft }}>{lien.mission}</span>}
             </div>
             {canManage && (
-              <button onClick={() => onDetacher(lien.id)} title="Détacher du projet" style={{ background: "none", border: "none", cursor: "pointer", color: T.brick, display: "flex", flexShrink: 0 }}>
-                <X size={15} />
-              </button>
+              <Button type="text" size="small" danger onClick={() => onDetacher(lien.id)} title="Détacher du projet" icon={<X size={15} />} />
             )}
           </div>
           {taches.length > 0 && (
@@ -423,7 +422,7 @@ function PrestataireDetail({ prestataire, projetsLies, projetDe, projetsDisponib
             <option value="">— Choisir un projet —</option>
             {projetsDisponibles.map((pr) => <option key={pr.id} value={pr.id}>{pr.nom}</option>)}
           </Select>
-          <input style={{ ...inputStyle, marginTop: 8 }} value={mission} onChange={(e) => setMission(e.target.value)} placeholder="Mission confiée (ex. Conception des maquettes)" />
+          <Input style={{ marginTop: 8 }} value={mission} onChange={(e) => setMission(e.target.value)} placeholder="Mission confiée (ex. Conception des maquettes)" />
           <div style={{ marginTop: 10, textAlign: "right" }}>
             <Btn small disabled={!projetId} onClick={validerAffectation}>Affecter</Btn>
 </div>
@@ -522,8 +521,8 @@ function TacheRow({ tache, projetNom, onEdit, onDelete, canManage, canDelete }) 
         {badgeAlerte(alr)}
       </div>
       <div style={{ display: "flex", gap: 6 }}>
-        {canManage && <button onClick={onEdit} title="Modifier la tâche" style={{ background: "none", border: "none", cursor: "pointer", color: T.inkSoft, display: "flex" }}><Pencil size={14} /></button>}
-        {canDelete && <button onClick={onDelete} title="Supprimer la tâche" style={{ background: "none", border: "none", cursor: "pointer", color: T.brick, display: "flex" }}><Trash2 size={14} /></button>}
+        {canManage && <Button type="text" size="small" onClick={onEdit} title="Modifier la tâche" icon={<Pencil size={14} />} />}
+        {canDelete && <Button type="text" size="small" danger onClick={onDelete} title="Supprimer la tâche" icon={<Trash2 size={14} />} />}
       </div>
     </div>
   );
@@ -534,7 +533,7 @@ function TacheForm({ data, projetsLies, projetDe, onSave }) {
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   return (
     <div>
-      <Field label="Titre de la tâche *"><input style={inputStyle} value={form.titre} onChange={set("titre")} placeholder="Ex. Conception des maquettes" /></Field>
+      <Field label="Titre de la tâche *"><Input value={form.titre} onChange={set("titre")} placeholder="Ex. Conception des maquettes" /></Field>
       <Field label="Projet">
         <Select value={form.projetId || ""} onChange={set("projetId")}>
           {projetsLies.map((l) => <option key={l.projetId} value={l.projetId}>{projetDe(l.projetId)?.nom || "Projet supprimé"}</option>)}
@@ -546,9 +545,9 @@ function TacheForm({ data, projetsLies, projetDe, onSave }) {
         </Select>
       </Field>
       <Field label={`Date d'échéance (alerte à J-${SEUIL_ALERTE_JOURS} et en retard)`}>
-        <input type="date" style={inputStyle} value={form.echeance || ""} onChange={set("echeance")} />
+        <DateInput value={form.echeance || ""} onChange={set("echeance")} />
       </Field>
-      <Field label="Description"><textarea style={{ ...inputStyle, height: "auto", minHeight: 80, padding: "10px 12px" }} value={form.description} onChange={set("description")} /></Field>
+      <Field label="Description"><Input.TextArea style={{ height: "auto", minHeight: 80, padding: "10px 12px" }} value={form.description} onChange={set("description")} /></Field>
       <Btn variant="gold" onClick={() => onSave(form)}>Enregistrer</Btn>
     </div>
   );

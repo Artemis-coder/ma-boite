@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
+import { Avatar, Card as AntCard, Input, Segmented } from "antd";
 import { Bot, CheckCircle2, Copy, Download, FilePlus2, FileText, FolderOpen, MessageCircle, Pencil, Plus, Save, Send, ShieldCheck, Sparkles, Upload, Layers, FileX, Trash2 } from "lucide-react";
-import { T, fmt, inputStyle } from "../lib/theme";
+import { T, fmt } from "../lib/theme";
 import { totals } from "../lib/helpers";
 import { Btn, EmptyState, Field, KpiBar, Modal, Select, TableShell, Badge } from "./ui";
 import { td } from "../lib/tableStyles";
@@ -55,14 +56,14 @@ export function Contracts({ templates, contracts, clients, factures, devis, proj
   const modelesUtilises = new Set(contracts.map((c) => c.templateId).filter(Boolean)).size;
   const contratsKpis = [
     { label: "Contrats en cours", value: `${contratsEnCours}`, sub: "Envoyés + signés", tone: T.teal, icon: FileText },
-    { label: "Contrats envoyés", value: `${contratsEnvoyes}`, sub: "En attente de signature", tone: T.gold, icon: Send },
+    { label: "Contrats envoyés", value: `${contratsEnvoyes}`, sub: "En attente de signature", tone: T.accent, icon: Send },
     { label: "Brouillons", value: `${contratsBrouillons}`, sub: "À finaliser avant envoi", tone: T.slate, icon: Pencil },
     { label: "Signés", value: `${contratsSignes}`, sub: "Contrats validés", tone: T.teal, icon: CheckCircle2 },
     { label: "Résiliés", value: `${contratsResilies}`, sub: "Contrats rompus", tone: T.brick, icon: FileX },
   ];
   const modelesKpis = [
     { label: "Modèles disponibles", value: `${templates.length}`, sub: "Catalogue de modèles", tone: T.ink, icon: Layers },
-    { label: "Modèles utilisés", value: `${modelesUtilises} / ${templates.length}`, sub: `${contratsGenerees} contrat${contratsGenerees > 1 ? "s" : ""} généré${contratsGenerees > 1 ? "s" : ""}`, tone: T.gold, icon: Sparkles },
+    { label: "Modèles utilisés", value: `${modelesUtilises} / ${templates.length}`, sub: `${contratsGenerees} contrat${contratsGenerees > 1 ? "s" : ""} généré${contratsGenerees > 1 ? "s" : ""}`, tone: T.accent, icon: Sparkles },
   ];
 
   const templateDisponible = (contract) => templates.some((item) => item.id === contract.templateId);
@@ -151,11 +152,8 @@ export function Contracts({ templates, contracts, clients, factures, devis, proj
           {section === "templates" ? "Nouveau modèle" : "Nouveau contrat"}
         </Btn>
       </div>
-      <div style={{ display: "flex", gap: 6, marginBottom: 16 }}>
-        {[{ id: "contracts", label: "Contrats", icon: FileText }, { id: "templates", label: "Modèles", icon: FolderOpen }].map(({ id, label, icon: Icon }) => (
-          <button key={id} onClick={() => setSection(id)} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 12px", cursor: "pointer", borderRadius: 8, border: `1px solid ${section === id ? T.ink : T.line}`, background: section === id ? T.invert : T.paper, color: section === id ? T.invertFg : T.inkSoft, fontWeight: 600, fontSize: 12.5 }}><Icon size={14} />{label}</button>
-        ))}
-      </div>
+      <Segmented value={section} onChange={setSection} style={{ marginBottom: 16 }}
+        options={[{ id: "contracts", label: "Contrats", icon: FileText }, { id: "templates", label: "Modèles", icon: FolderOpen }].map(({ id, label, icon: Icon }) => ({ value: id, label: <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Icon size={14} />{label}</span> }))} />
 
       {section === "contracts" ? (
         <>
@@ -200,14 +198,14 @@ export function Contracts({ templates, contracts, clients, factures, devis, proj
       {creationMode === "choose" && (
         <Modal title="Nouveau contrat" onClose={() => setCreationMode(null)}>
           <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
-            <button onClick={() => { setCreationMode(null); setBuilding({ mode: "import" }); }} style={{ flex: "1 1 220px", padding: 18, border: `1px solid ${T.line}`, borderRadius: 12, background: T.paper, cursor: "pointer", textAlign: "left" }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: T.ink, marginBottom: 6 }}>Importer un PDF</div>
-              <div style={{ fontSize: 12, color: T.inkSoft, lineHeight: 1.5 }}>Vous avez déjà un contrat rédigé. Importez le PDF et rattachez-le à un client.</div>
-            </button>
-            <button onClick={() => { setCreationMode(null); setBuilding({ mode: "template" }); }} style={{ flex: "1 1 220px", padding: 18, border: `1px solid ${T.line}`, borderRadius: 12, background: T.paper, cursor: "pointer", textAlign: "left" }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: T.ink, marginBottom: 6 }}>Utiliser un modèle</div>
-              <div style={{ fontSize: 12, color: T.inkSoft, lineHeight: 1.5 }}>Partir d'un modèle interne et remplir les champs automatiquement.</div>
-            </button>
+            {[
+              { mode: "import", icon: Upload, title: "Importer un PDF", desc: "Vous avez déjà un contrat rédigé. Importez le PDF et rattachez-le à un client." },
+              { mode: "template", icon: FolderOpen, title: "Utiliser un modèle", desc: "Partir d'un modèle interne et remplir les champs automatiquement." },
+            ].map(({ mode, icon: Icon, title, desc }) => (
+              <AntCard key={mode} hoverable size="small" style={{ flex: "1 1 220px" }} onClick={() => { setCreationMode(null); setBuilding({ mode }); }}>
+                <AntCard.Meta avatar={<Avatar shape="square" style={{ background: T.goldSoft, color: T.accent }} icon={<Icon size={16} />} />} title={title} description={desc} />
+              </AntCard>
+            ))}
           </div>
         </Modal>
       )}
@@ -289,13 +287,13 @@ function TemplateEditor({ initial, uploadTemplateSource, suggestTemplateFromSour
   return <div style={{ display: "grid", gridTemplateColumns: "minmax(280px, .7fr) minmax(350px, 1.3fr)", gap: 22 }}>
     <div>
       <div style={{ padding: 15, border: `1px solid ${T.line}`, borderRadius: 12, background: T.bg, marginBottom: 16 }}><div style={{ display: "flex", gap: 8, color: T.teal, fontWeight: 700, fontSize: 13 }}><ShieldCheck size={16} /> Modèle privé de votre entreprise</div><p style={{ margin: "7px 0 0", color: T.inkSoft, fontSize: 12, lineHeight: 1.5 }}>Le PDF source est stocké dans un espace privé. Relisez toujours la proposition IA avant de l'utiliser.</p></div>
-      <Field label="Nom du modèle"><input style={inputStyle} value={form.nom} onChange={set("nom")} placeholder="Contrat - Gestion des réseaux sociaux" /></Field>
-      <Field label="Type de service"><input style={inputStyle} value={form.typeService} onChange={set("typeService")} placeholder="Gestion de réseaux sociaux" /></Field>
+      <Field label="Nom du modèle"><Input value={form.nom} onChange={set("nom")} placeholder="Contrat - Gestion des réseaux sociaux" /></Field>
+      <Field label="Type de service"><Input value={form.typeService} onChange={set("typeService")} placeholder="Gestion de réseaux sociaux" /></Field>
       <label style={{ display: "block", marginBottom: 8, fontSize: 12.5, color: T.inkSoft, fontWeight: 600 }}>PDF de référence (optionnel)</label>
       <label style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 7, minHeight: 42, borderRadius: 9, border: `1px dashed ${T.gold}`, color: T.ink, background: "#fff", cursor: "pointer", fontSize: 12.5, fontWeight: 600 }}><Upload size={15} />{importing ? "Analyse en cours…" : form.sourcePath ? "Remplacer le PDF source" : "Importer un PDF"}<input type="file" accept="application/pdf" onChange={importPdf} style={{ display: "none" }} disabled={importing} /></label>
       {form.sourcePath && <div style={{ fontSize: 11.5, color: T.teal, marginTop: 7 }}>PDF source archivé en privé.</div>}
     </div>
-    <div><Field label="Contenu du modèle"><textarea style={{ ...inputStyle, height: 460, padding: 12, lineHeight: 1.55, resize: "vertical" }} value={form.contenu} onChange={set("contenu")} /></Field><div style={{ color: T.inkSoft, fontSize: 11.5, margin: "-8px 0 14px" }}>Variables disponibles : <code>{"{{client.nom}}"}</code>, <code>{"{{client.societe}}"}</code>, <code>{"{{entreprise.nom}}"}</code>, ou vos propres champs entre accolades.</div><Btn icon={Copy} onClick={() => onSave(form)}>Enregistrer le modèle</Btn></div>
+    <div><Field label="Contenu du modèle"><Input.TextArea style={{ height: 460, padding: 12, lineHeight: 1.55, resize: "vertical" }} value={form.contenu} onChange={set("contenu")} /></Field><div style={{ color: T.inkSoft, fontSize: 11.5, margin: "-8px 0 14px" }}>Variables disponibles : <code>{"{{client.nom}}"}</code>, <code>{"{{client.societe}}"}</code>, <code>{"{{entreprise.nom}}"}</code>, ou vos propres champs entre accolades.</div><Btn icon={Copy} onClick={() => onSave(form)}>Enregistrer le modèle</Btn></div>
   </div>;
 }
 
@@ -322,8 +320,8 @@ function ContractBuilder({ templates, clients, factures, devis, projets, prestat
   const chooseFacture = (id) => { setFactureId(id); const item = factures.find((f) => f.uuid === id); if (item) { setClientId(item.clientId); setValues((v) => ({ ...v, service: item.lignes.map((l) => l.nom).join(", "), montant: fmt(totals(item.lignes).ttc) })); } };
   if (!templates.length) return <EmptyState icon={FolderOpen} title="Créez d'abord un modèle" subtitle="Un contrat est toujours généré à partir d'un modèle validé." />;
   return <div style={{ display: "grid", gridTemplateColumns: "minmax(280px, .75fr) minmax(360px, 1.25fr)", gap: 22 }}>
-    <div><Field label="Modèle"><Select value={templateId} onChange={(e) => { setTemplateId(e.target.value); setTitle(""); }}>{templates.map((item) => <option key={item.id} value={item.id}>{item.nom}</option>)}</Select></Field><Field label="Titre du contrat"><input style={inputStyle} value={title} placeholder={template?.nom || "Titre"} onChange={(e) => setTitle(e.target.value)} /></Field><Field label="Client"><Select value={clientId} onChange={(e) => setClientId(e.target.value)}>{clients.map((item) => <option key={item.id} value={item.id}>{item.societe || item.nom}</option>)}</Select></Field><Field label="Facture associée (optionnel)"><Select value={factureId} onChange={(e) => chooseFacture(e.target.value)}><option value="">— Aucune —</option>{factures.map((item) => <option key={item.uuid} value={item.uuid}>{item.id}</option>)}</Select></Field><Field label="Devis associé (optionnel)"><Select value={devisId} onChange={(e) => setDevisId(e.target.value)}><option value="">— Aucun —</option>{devis.map((item) => <option key={item.uuid} value={item.uuid}>{item.id}</option>)}</Select></Field><Field label="Projet associé (optionnel)"><Select value={projetId} onChange={(e) => setProjetId(e.target.value)}><option value="">— Aucun —</option>{projets.map((item) => <option key={item.id} value={item.id}>{item.nom}</option>)}</Select></Field><Field label="Prestataire associé (optionnel)"><Select value={prestataireId} onChange={(e) => setPrestataireId(e.target.value)}><option value="">— Aucun —</option>{prestataires.map((item) => <option key={item.id} value={item.id}>{item.nom}{item.societe ? ` — ${item.societe}` : ""}</option>)}</Select></Field></div>
-    <div><div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, color: T.ink, fontWeight: 700, fontSize: 13, marginBottom: 12 }}><span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}><Sparkles size={16} style={{ color: T.gold }} /> Informations à compléter</span><Btn variant="ghost" small icon={Bot} disabled={suggesting} onClick={async () => { setSuggesting(true); const { data, error } = await suggestContractFields({ templateContent: content, values }); setSuggesting(false); if (error) notify("Les suggestions IA sont indisponibles. Vous pouvez compléter le contrat manuellement."); else setSuggestion(data?.suggestions || null); }}>{suggesting ? "Analyse…" : "Suggérer"}</Btn></div>{dynamicTokens.map((token) => <Field key={token} label={token.replaceAll("_", " ")}><input type={token.startsWith("date_") ? "date" : "text"} style={inputStyle} value={values[token] || ""} onChange={(e) => setValues((item) => ({ ...item, [token]: e.target.value }))} /></Field>)}{suggestion && <div style={{ padding: 12, border: `1px solid ${T.gold}`, background: T.goldSoft, borderRadius: 10, marginBottom: 14 }}><div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 7 }}>Suggestions IA à valider</div>{Object.entries(suggestion).map(([key, value]) => <div key={key} style={{ fontSize: 12, lineHeight: 1.45, marginTop: 7 }}><b>{key.replaceAll("_", " ")} :</b> {String(value)}</div>)}<Btn small variant="ghost" onClick={() => { setValues((item) => ({ ...item, ...suggestion })); setSuggestion(null); }}>Appliquer les suggestions</Btn></div>}<div style={{ padding: 14, border: `1px solid ${T.line}`, borderRadius: 10, background: T.bg, marginBottom: 14 }}><div style={{ fontSize: 11.5, color: T.inkSoft, fontWeight: 700, textTransform: "uppercase", marginBottom: 7 }}>Aperçu du contenu</div><div style={{ whiteSpace: "pre-wrap", fontSize: 12, lineHeight: 1.55, maxHeight: 220, overflow: "auto" }}>{render()}</div></div><Btn icon={initial ? Save : FilePlus2} onClick={() => onSave({ templateId, clientId, factureId, devisId, projetId, prestataireId, titre: title || template.nom, typeService: template.typeService, contenu: render(), variables: { ...baseValues, ...values } })}>{initial ? "Enregistrer les modifications" : "Créer le brouillon"}</Btn>    </div>
+    <div><Field label="Modèle"><Select value={templateId} onChange={(e) => { setTemplateId(e.target.value); setTitle(""); }}>{templates.map((item) => <option key={item.id} value={item.id}>{item.nom}</option>)}</Select></Field><Field label="Titre du contrat"><Input value={title} placeholder={template?.nom || "Titre"} onChange={(e) => setTitle(e.target.value)} /></Field><Field label="Client"><Select value={clientId} onChange={(e) => setClientId(e.target.value)}>{clients.map((item) => <option key={item.id} value={item.id}>{item.societe || item.nom}</option>)}</Select></Field><Field label="Facture associée (optionnel)"><Select value={factureId} onChange={(e) => chooseFacture(e.target.value)}><option value="">— Aucune —</option>{factures.map((item) => <option key={item.uuid} value={item.uuid}>{item.id}</option>)}</Select></Field><Field label="Devis associé (optionnel)"><Select value={devisId} onChange={(e) => setDevisId(e.target.value)}><option value="">— Aucun —</option>{devis.map((item) => <option key={item.uuid} value={item.uuid}>{item.id}</option>)}</Select></Field><Field label="Projet associé (optionnel)"><Select value={projetId} onChange={(e) => setProjetId(e.target.value)}><option value="">— Aucun —</option>{projets.map((item) => <option key={item.id} value={item.id}>{item.nom}</option>)}</Select></Field><Field label="Prestataire associé (optionnel)"><Select value={prestataireId} onChange={(e) => setPrestataireId(e.target.value)}><option value="">— Aucun —</option>{prestataires.map((item) => <option key={item.id} value={item.id}>{item.nom}{item.societe ? ` — ${item.societe}` : ""}</option>)}</Select></Field></div>
+    <div><div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, color: T.ink, fontWeight: 700, fontSize: 13, marginBottom: 12 }}><span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}><Sparkles size={16} style={{ color: T.accent }} /> Informations à compléter</span><Btn variant="ghost" small icon={Bot} disabled={suggesting} onClick={async () => { setSuggesting(true); const { data, error } = await suggestContractFields({ templateContent: content, values }); setSuggesting(false); if (error) notify("Les suggestions IA sont indisponibles. Vous pouvez compléter le contrat manuellement."); else setSuggestion(data?.suggestions || null); }}>{suggesting ? "Analyse…" : "Suggérer"}</Btn></div>{dynamicTokens.map((token) => <Field key={token} label={token.replaceAll("_", " ")}><Input type={token.startsWith("date_") ? "date" : "text"} value={values[token] || ""} onChange={(e) => setValues((item) => ({ ...item, [token]: e.target.value }))} /></Field>)}{suggestion && <div style={{ padding: 12, border: `1px solid ${T.gold}`, background: T.goldSoft, borderRadius: 10, marginBottom: 14 }}><div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 7 }}>Suggestions IA à valider</div>{Object.entries(suggestion).map(([key, value]) => <div key={key} style={{ fontSize: 12, lineHeight: 1.45, marginTop: 7 }}><b>{key.replaceAll("_", " ")} :</b> {String(value)}</div>)}<Btn small variant="ghost" onClick={() => { setValues((item) => ({ ...item, ...suggestion })); setSuggestion(null); }}>Appliquer les suggestions</Btn></div>}<div style={{ padding: 14, border: `1px solid ${T.line}`, borderRadius: 10, background: T.bg, marginBottom: 14 }}><div style={{ fontSize: 11.5, color: T.inkSoft, fontWeight: 700, textTransform: "uppercase", marginBottom: 7 }}>Aperçu du contenu</div><div style={{ whiteSpace: "pre-wrap", fontSize: 12, lineHeight: 1.55, maxHeight: 220, overflow: "auto" }}>{render()}</div></div><Btn icon={initial ? Save : FilePlus2} onClick={() => onSave({ templateId, clientId, factureId, devisId, projetId, prestataireId, titre: title || template.nom, typeService: template.typeService, contenu: render(), variables: { ...baseValues, ...values } })}>{initial ? "Enregistrer les modifications" : "Créer le brouillon"}</Btn>    </div>
   </div>;
 }
 
@@ -348,11 +346,11 @@ function ContractImport({ clients, prestataires, projets, onSave, notify }) {
   };
   return <div style={{ display: "grid", gridTemplateColumns: "minmax(280px, .75fr) minmax(360px, 1.25fr)", gap: 22 }}>
     <div>
-      <Field label="Titre du contrat *"><input style={inputStyle} value={form.titre} onChange={set("titre")} placeholder="Contrat de prestation" /></Field>
+      <Field label="Titre du contrat *"><Input value={form.titre} onChange={set("titre")} placeholder="Contrat de prestation" /></Field>
       <Field label="Client (optionnel)"><Select value={form.clientId} onChange={set("clientId")}><option value="">— Aucun —</option>{clients.map((item) => <option key={item.id} value={item.id}>{item.societe || item.nom}</option>)}</Select></Field>
       <Field label="Prestataire (optionnel)"><Select value={form.prestataireId} onChange={set("prestataireId")}><option value="">— Aucun —</option>{prestataires.map((item) => <option key={item.id} value={item.id}>{item.nom}{item.societe ? ` — ${item.societe}` : ""}</option>)}</Select></Field>
       <Field label="Projet (optionnel)"><Select value={form.projetId} onChange={set("projetId")}><option value="">— Aucun —</option>{projets.map((item) => <option key={item.id} value={item.id}>{item.nom}</option>)}</Select></Field>
-      <Field label="Description / Contenu"><textarea style={{ ...inputStyle, height: 120, padding: 10, lineHeight: 1.55, resize: "vertical" }} value={form.contenu} onChange={set("contenu")} /></Field>
+      <Field label="Description / Contenu"><Input.TextArea style={{ height: 120, padding: 10, lineHeight: 1.55, resize: "vertical" }} value={form.contenu} onChange={set("contenu")} /></Field>
       <Btn icon={Save} onClick={handleSave}>Enregistrer le contrat importé</Btn>
     </div>
     <div style={{ padding: 14, border: `1px solid ${T.line}`, borderRadius: 10, background: T.bg }}>
@@ -407,7 +405,7 @@ function ContractFallbackEditor({ contract, clients, factures, devis, projets, p
         <div style={{ fontSize: 12.5, fontWeight: 700, color: T.ink, marginBottom: 6 }}>Modèle d'origine introuvable</div>
         <p style={{ margin: 0, color: T.inkSoft, fontSize: 12, lineHeight: 1.5 }}>Le modèle utilisé pour générer ce contrat n'existe plus. Modifiez directement les informations et le contenu du texte ci-contre.</p>
       </div>
-      <Field label="Titre du contrat"><input style={inputStyle} value={form.titre} onChange={set("titre")} /></Field>
+      <Field label="Titre du contrat"><Input value={form.titre} onChange={set("titre")} /></Field>
       <Field label="Client"><Select value={form.clientId} onChange={set("clientId")}>{clients.map((item) => <option key={item.id} value={item.id}>{item.societe || item.nom}</option>)}</Select></Field>
       <Field label="Facture associée (optionnel)"><Select value={form.factureId} onChange={set("factureId")}><option value="">— Aucune —</option>{factures.map((item) => <option key={item.uuid} value={item.uuid}>{item.id}</option>)}</Select></Field>
       <Field label="Devis associé (optionnel)"><Select value={form.devisId} onChange={set("devisId")}><option value="">— Aucun —</option>{devis.map((item) => <option key={item.uuid} value={item.uuid}>{item.id}</option>)}</Select></Field>
@@ -415,7 +413,7 @@ function ContractFallbackEditor({ contract, clients, factures, devis, projets, p
       <Field label="Prestataire associé (optionnel)"><Select value={form.prestataireId} onChange={set("prestataireId")}><option value="">— Aucun —</option>{prestataires.map((item) => <option key={item.id} value={item.id}>{item.nom}{item.societe ? ` — ${item.societe}` : ""}</option>)}</Select></Field>
     </div>
     <div>
-      <Field label="Contenu du contrat"><textarea style={{ ...inputStyle, height: 340, padding: 12, lineHeight: 1.55, resize: "vertical" }} value={form.contenu} onChange={set("contenu")} /></Field>
+      <Field label="Contenu du contrat"><Input.TextArea style={{ height: 340, padding: 12, lineHeight: 1.55, resize: "vertical" }} value={form.contenu} onChange={set("contenu")} /></Field>
       <div style={{ display: "flex", gap: 10 }}>
         <Btn icon={Save} onClick={() => onSave(form)}>Enregistrer les modifications</Btn>
       </div>

@@ -1,10 +1,11 @@
 import React, { useState } from "react";
+import { Input, Segmented } from "antd";
 import { Plus, ArrowDownCircle, ArrowUpCircle, Trash2, Wallet, ChevronLeft, ChevronRight, Smartphone } from "lucide-react";
 import { LineChart, Line, Area, BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, CartesianGrid, Legend, Cell } from "recharts";
-import { T, fmt, inputStyle, PALETTES } from "../lib/theme";
+import { T, fmt, PALETTES } from "../lib/theme";
 import { useTheme } from "../lib/useTheme";
 import { td } from "../lib/tableStyles";
-import { Card, Btn, Modal, Field, Select, TableShell, EmptyState, KpiBar } from "./ui";
+import { Card, Btn, Modal, Field, Select, TableShell, EmptyState, KpiBar, DateInput } from "./ui";
 
 const CATEGORIES = [
   "Loyer", "Salaires", "Achats & fournitures", "Transport & carburant",
@@ -36,14 +37,14 @@ function fluxParMois(paiements, depenses) {
 
 const MODE_COLORS = {
   "Espèces": "#1F7A63",
-  "Virement": "#C98A2B",
+  "Virement": "#1E45FB",
   "Mobile Money": "#5C6B8A",
   "Chèque": "#4CBE97",
   "Carte bancaire": "#E0A63F",
 };
 
 const CAT_COLORS = [
-  "#C98A2B", "#AE3B45", "#1F7A63", "#5C6B8A", "#4CBE97",
+  "#1E45FB", "#AE3B45", "#1F7A63", "#5C6B8A", "#4CBE97",
   "#E0A63F", "#9AA3B8", "#16213A", "#D9D6CC", "#3B3017",
 ];
 
@@ -141,11 +142,11 @@ export function Finance({ paiements, depenses, clients, saveDepense, deleteDepen
         <Btn variant="ghost" small icon={ChevronLeft}
           onClick={() => annIdx < annees.length - 1 && setAnnee(annees[annIdx + 1])}
           disabled={annee === "Toutes" || annIdx >= annees.length - 1}>{""}</Btn>
-        <select value={annee} onChange={(e) => setAnnee(e.target.value === "Toutes" ? "Toutes" : Number(e.target.value))}
-          style={{ border: `1px solid ${T.line}`, borderRadius: 8, padding: "6px 10px", fontSize: 13, fontWeight: 600, color: T.ink, background: "#fff" }}>
+        <Select value={annee} onChange={(e) => setAnnee(e.target.value === "Toutes" ? "Toutes" : Number(e.target.value))}
+          style={{ minWidth: 160 }}>
           {annees.map((a) => <option key={a} value={a}>{a}</option>)}
           <option value="Toutes">Toutes les années</option>
-        </select>
+        </Select>
         <Btn variant="ghost" small icon={ChevronRight}
           onClick={() => annIdx > 0 && setAnnee(annees[annIdx - 1])}
           disabled={annee === "Toutes" || annIdx <= 0}>{""}</Btn>
@@ -221,13 +222,7 @@ export function Finance({ paiements, depenses, clients, saveDepense, deleteDepen
       </div>
 
       <div style={{ display: "flex", gap: 6, marginBottom: 14, flexWrap: "wrap" }}>
-        {["Tout", "Entrée", "Sortie"].map((f) => (
-          <button key={f} onClick={() => setFiltre(f)} style={{
-            padding: "6px 14px", borderRadius: 20, fontSize: 12, cursor: "pointer",
-            border: `1px solid ${filtre === f ? T.ink : T.line}`, background: filtre === f ? T.invert : T.paper,
-            color: filtre === f ? T.invertFg : T.inkSoft,
-          }}>{f === "Tout" ? "Tout" : f + "s"}</button>
-        ))}
+        <Segmented value={filtre} onChange={setFiltre} options={["Tout", "Entrée", "Sortie"].map((f) => ({ value: f, label: f === "Tout" ? "Tout" : f + "s" }))} />
       </div>
 
       <TableShell headers={["Date", "Type", "Libellé", "Détail", "Mode", "Montant", ""]} onSearch={() => {}} searchPlaceholder="Rechercher…"
@@ -291,16 +286,16 @@ function DepenseForm({ onSave }) {
           {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
         </Select>
       </Field>
-      <Field label="Montant (FCFA)"><input type="number" style={inputStyle} value={form.montant} onChange={set("montant")} /></Field>
+      <Field label="Montant (FCFA)"><Input type="number" value={form.montant} onChange={set("montant")} /></Field>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-        <Field label="Date"><input type="date" style={inputStyle} value={form.date} onChange={set("date")} /></Field>
+        <Field label="Date"><DateInput value={form.date} onChange={set("date")} /></Field>
         <Field label="Mode de paiement">
           <Select value={form.mode} onChange={set("mode")}>
             {MODES.map((m) => <option key={m}>{m}</option>)}
           </Select>
         </Field>
       </div>
-      <Field label="Description (optionnel)"><input style={inputStyle} value={form.description} onChange={set("description")} placeholder="Ex. Loyer de bureau — juillet" /></Field>
+      <Field label="Description (optionnel)"><Input value={form.description} onChange={set("description")} placeholder="Ex. Loyer de bureau — juillet" /></Field>
       <Btn variant="gold" onClick={() => onSave(form)}>Enregistrer la dépense</Btn>
     </div>
   );

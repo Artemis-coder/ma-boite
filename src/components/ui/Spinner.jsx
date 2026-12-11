@@ -1,21 +1,16 @@
 import React from "react";
-import { T, alpha } from "../../lib/theme";
+import { Spin } from "antd";
 
-export function Spinner({ size = 22, color = T.gold }) {
-  return (
-    <div style={{
-      width: size, height: size, borderRadius: "50%",
-      border: `2.5px solid ${alpha(color, 20)}`, borderTopColor: color,
-      animation: "facturo-spin .7s linear infinite",
-    }} />
-  );
+// Chargement -> antd Spin
+export function Spinner({ size = 22 }) {
+  return <Spin size={size > 30 ? "large" : size < 18 ? "small" : "default"} />;
 }
 
 export function LoadingState({ label = "Chargement…", light = false }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, padding: "60px 20px" }}>
-      <Spinner color={light ? "#fff" : T.gold} />
-      <div style={{ fontSize: 13, color: light ? "#B9BFCF" : T.inkSoft }}>{label}</div>
+      <Spin size="large" />
+      <div style={{ fontSize: 13, color: light ? "#B9BFCF" : undefined, opacity: light ? 1 : 0.7 }}>{label}</div>
     </div>
   );
 }

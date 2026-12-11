@@ -3,7 +3,8 @@ import {
   LayoutDashboard, FileText, Receipt, Users, Package, BarChart3,
   Building2, Settings, X, LogOut, UserCog, Download, FolderKanban, Wallet, Eye, EyeOff, Wifi, WifiOff, FileSignature, Briefcase, ChevronDown, Handshake, PanelLeftClose, PanelLeftOpen, MessageSquare,
 } from "lucide-react";
-import { T, alpha } from "../lib/theme";
+import { Layout, Menu, Button, Badge as AntBadge, Dropdown, Tag, Avatar, Card, Typography, Tooltip, Space, App as AntApp } from "antd";
+import { T } from "../lib/theme";
 import { useInstallPrompt } from "../lib/useInstallPrompt";
 import { useOnlineStatus } from "../lib/useOnlineStatus";
 import { useIsMobile } from "../lib/useIsMobile";
@@ -79,9 +80,7 @@ function buildMobileTabs(navItems, role) {
 const isVisible = (n, role) => !n.roles || role === "super_admin" || n.roles.includes(role);
 
 export function Shell({ view, setView, onLogout, children, entreprise, role, amountsHidden, onToggleAmounts, userId, profile, onQuickCreate }) {
-  const go = (key) => {
-    setView(key);
-  };
+  const go = (key) => setView(key);
   const items = NAV
     .filter((n) => isVisible(n, role))
     .map((n) => (n.children ? { ...n, children: n.children.filter((c) => isVisible(c, role)) } : n))
@@ -96,15 +95,14 @@ export function Shell({ view, setView, onLogout, children, entreprise, role, amo
     try { localStorage.setItem("mabouate:sidebar:collapsed", collapsed ? "1" : "0"); } catch {}
   }, [collapsed]);
   const rail = collapsed && !isMobile;
-  const [navOpen, setNavOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
-  const [openGroups, setOpenGroups] = useState({});
-  const [confirmingLogout, setConfirmingLogout] = useState(false);
   const [showInstallModal, setShowInstallModal] = useState(false);
   const { canInstall, installed, promptInstall } = useInstallPrompt();
   const online = useOnlineStatus();
-  useEffect(() => { setOpenGroups({}); }, [view]);
-  const toggleNav = () => setNavOpen((prev) => !prev);
+  const { modal } = AntApp.useApp();
+
+  const activeGroup = items.find((n) => n.children?.some((c) => c.key === view))?.key;
+  const [openKeys, setOpenKeys] = useState(activeGroup ? [activeGroup] : []);
+  useEffect(() => { if (activeGroup) setOpenKeys((k) => (k.includes(activeGroup) ? k : [...k, activeGroup])); }, [activeGroup]);
 
   const mobileTabs = isMobile ? buildMobileTabs(items, role) : [];
   const mobileLeaves = new Set(mobileTabs.map((t) => t.key));
@@ -116,9 +114,7 @@ export function Shell({ view, setView, onLogout, children, entreprise, role, amo
     : [];
   const mobileMenuItems = isMobile
     ? [
-        ...items
-          .flatMap((n) => (n.children ? n.children : [n]))
-          .filter((n) => !mobileLeaves.has(n.key)),
+        ...items.flatMap((n) => (n.children ? n.children : [n])).filter((n) => !mobileLeaves.has(n.key)),
         { key: "__logout__", label: "Déconnexion", icon: LogOut },
       ]
     : [];
@@ -126,276 +122,148 @@ export function Shell({ view, setView, onLogout, children, entreprise, role, amo
   const unreadMessages = useUnreadMessages();
   const unreadCount = unreadMessages.unreadCount;
   const initiales = (profile?.nom_complet || "").split(" ").filter(Boolean).map((p) => p[0].toUpperCase()).slice(0, 2).join("") || profile?.email?.[0]?.toUpperCase() || "U";
+
+  const confirmLogout = () => modal.confirm({
+    title: "Se déconnecter ?",
+    content: "Vous allez être déconnecté de Ma Bouate. Vos données restent enregistrées et vous pourrez vous reconnecter à tout moment.",
+    okText: "Oui, me déconnecter",
+    okButtonProps: { danger: true },
+    cancelText: "Annuler",
+    onOk: () => onLogout(),
+  });
+
+  const menuItems = items.map((n) => {
+    const Icon = n.icon;
+    const label = n.showUnreadCount && unreadCount > 0
+      ? <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>{n.label}<AntBadge count={unreadCount} overflowCount={9} size="small" /></span>
+      : n.label;
+    return {
+      key: n.key,
+      icon: n.showUnreadCount && rail ? <AntBadge dot={unreadCount > 0} offset={[-2, 2]}><Icon size={16} /></AntBadge> : <Icon size={16} />,
+      label,
+      children: n.children?.map((c) => { const CIcon = c.icon; return { key: c.key, icon: <CIcon size={15} />, label: c.label }; }),
+    };
+  });
+
+  const profileMenu = {
+    items: [
+      {
+        key: "head", disabled: true, style: { cursor: "default" },
+        label: (
+          <div style={{ padding: "4px 0", minWidth: 220 }}>
+            <Typography.Text strong style={{ display: "block" }}>{profile?.nom_complet || "Utilisateur"}</Typography.Text>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>{profile?.email}</Typography.Text>
+            <div style={{ marginTop: 8, display: "flex", gap: 6, flexWrap: "wrap" }}>
+              {role && <Tag color="lime" style={{ textTransform: "capitalize" }}>{role.replace("_", " ")}</Tag>}
+              {entreprise?.nom && <Tag>{entreprise.nom}</Tag>}
+            </div>
+          </div>
+        ),
+      },
+      { type: "divider" },
+      { key: "logout", danger: true, icon: <LogOut size={14} />, label: "Se déconnecter" },
+    ],
+    onClick: ({ key }) => { if (key === "logout") confirmLogout(); },
+  };
+
   return (
-    <div className="app-shell" style={{ display: "flex", minHeight: "100vh", background: T.bg, fontFamily: "'IBM Plex Sans', sans-serif", color: T.ink }}>
-      {navOpen && <div className="nav-overlay" onClick={() => setNavOpen(false)} />}
-      <aside className={"app-sidebar" + (navOpen ? " open" : "")} style={{ width: rail ? 64 : 232, transition: "width .2s ease", background: T.sidebar, color: "#fff", display: "flex", flexDirection: "column", flexShrink: 0 }}>
-          <div style={{ padding: "22px 20px", display: "flex", alignItems: "center", justifyContent: rail ? "center" : "space-between" }}>
-            <div style={{ display: rail ? "flex" : "flex", alignItems: "center", justifyContent: "center", gap: 3 }}>
-              {rail
-                ? <span title="Ma Bouate" style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 20, fontWeight: 600 }}>M</span>
-                : (
-                  <>
-                    <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 20, fontWeight: 600 }}>Ma Bouate</span>
-                    <span style={{ width: 5, height: 5, background: T.gold, display: "inline-block" }} />
-                  </>
-                )
-              }
-            </div>
-            {!rail && (
-              <>
-                <button className="nav-collapse-btn" onClick={() => setCollapsed(!collapsed)}
-                  title={collapsed ? "Ouvrir le menu" : "Réduire le menu"}
-                  style={{ background: "none", border: "none", color: "#B9BFCF", cursor: "pointer", display: "flex", alignItems: "center" }}>
-                  {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
-                </button>
-                <button className="nav-close-btn" onClick={() => setNavOpen(false)} style={{ background: "none", border: "none", color: "#B9BFCF", cursor: "pointer", display: "none" }}><X size={20} /></button>
-              </>
-            )}
-            {rail && (
-              <button className="nav-collapse-btn" onClick={() => setCollapsed(false)}
-                title="Ouvrir le menu"
-                style={{ background: "none", border: "none", color: "#B9BFCF", cursor: "pointer", display: "flex", alignItems: "center" }}>
-                <PanelLeftOpen size={18} />
-              </button>
-            )}
-          </div>
-        <nav style={{ flex: 1, padding: "6px 10px" }}>
-          {items.map((n) => {
-            const Icon = n.icon;
-            if (n.children) {
-              const activeInGroup = n.children.some((c) => c.key === view);
-              const isOpen = openGroups[n.key] ?? activeInGroup;
-              return (
-                <div key={n.key}>
-                  <div className="nav-item" onClick={rail ? (() => { setCollapsed(false); setOpenGroups((p) => ({ ...p, [n.key]: true })); }) : () => setOpenGroups((p) => ({ ...p, [n.key]: !(p[n.key] ?? activeInGroup) }))} style={{
-                    display: "flex", alignItems: "center", gap: 10, padding: rail ? "10px 0" : "10px 12px", marginBottom: 2,
-                    borderRadius: 9, cursor: "pointer", fontSize: 13.5, position: "relative",
-                    background: activeInGroup ? "#ffffff14" : "transparent", color: activeInGroup ? "#fff" : "#B9BFCF",
-                    borderLeft: activeInGroup ? `3px solid ${T.gold}` : "3px solid transparent",
-                    justifyContent: rail ? "center" : "flex-start",
-                  }} title={n.label}>
-                    <Icon size={16} />{!rail && n.label}
-                    {!rail && <ChevronDown size={14} style={{ marginLeft: "auto", transition: "transform .2s ease", transform: isOpen ? "rotate(180deg)" : "rotate(0deg)" }} />}
-                  </div>
-                  <div style={{
-                    overflow: "hidden",
-                    maxHeight: isOpen ? n.children.length * 44 : 0,
-                    transition: "max-height .25s ease",
-                  }}>
-                    {n.children.map((c) => {
-                      const cActive = c.key === view;
-                      const CIcon = c.icon;
-                      return (
-                        <div key={c.key} className="nav-item" onClick={() => go(c.key)} style={{
-                          display: "flex", alignItems: "center", gap: 10, padding: "9px 12px 9px 36px", marginBottom: 2,
-                          borderRadius: 9, cursor: "pointer", fontSize: 13, position: "relative",
-                          background: cActive ? "#ffffff14" : "transparent", color: cActive ? "#fff" : "#B9BFCF",
-                          borderLeft: cActive ? `3px solid ${T.gold}` : "3px solid transparent",
-                        }}>
-                          <CIcon size={15} />{c.label}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            }
-            const active = n.key === view;
-              return (
-                <div key={n.key} className="nav-item" onClick={() => go(n.key)} style={{
-                  display: "flex", alignItems: "center", gap: 10, padding: rail ? "10px 0" : "10px 12px", marginBottom: 2,
-                  borderRadius: 9, cursor: "pointer", fontSize: 13.5, position: "relative",
-                  background: active ? "#ffffff14" : "transparent", color: active ? "#fff" : "#B9BFCF",
-                  borderLeft: active ? `3px solid ${T.gold}` : "3px solid transparent",
-                  justifyContent: rail ? "center" : "flex-start",
-                }} title={n.label}>
-                  <Icon size={16} />{!rail && n.label}
-                  {n.showUnreadCount && unreadCount > 0 && (
-                    <span style={{
-                      position: "absolute",
-                      top: rail ? -2 : -4,
-                      right: rail ? -2 : -4,
-                      minWidth: 18,
-                      height: 18,
-                      borderRadius: 9,
-                      background: T.gold,
-                      color: "#fff",
-                      fontSize: 10,
-                      fontWeight: 700,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      padding: "0 5px",
-                      boxShadow: `0 0 0 2px ${T.sidebar}`,
-                    }}>
-                      {unreadCount > 9 ? "9+" : unreadCount}
-                    </span>
-                  )}
-                </div>
-              );
-          })}
-        </nav>
-        {!installed && !rail && (
-          <div style={{ padding: "0 14px 16px 14px" }}>
-            <div style={{
-              background: "rgba(255, 255, 255, 0.05)",
-              border: "1px solid rgba(255, 255, 255, 0.08)",
-              borderRadius: 12,
-              padding: 14,
-              display: "flex",
-              flexDirection: "column",
-              gap: 10,
-              boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)"
-            }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <div style={{
-                  width: 28, height: 28, borderRadius: "50%",
-                  background: `linear-gradient(135deg, ${T.gold} 0%, #D49D43 100%)`,
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  boxShadow: `0 0 10px rgba(201, 138, 43, 0.4)`
-                }}>
-                  <Download size={14} color="#fff" />
-                </div>
-                <span style={{ fontSize: 13, fontWeight: 600, color: "#fff" }}>
-                  Installer l'application
+    <Layout className="app-shell" style={{ minHeight: "100vh", background: T.bg, fontFamily: "'IBM Plex Sans', sans-serif" }}>
+      {!isMobile && (
+        <Layout.Sider
+          className="app-sidebar"
+          width={240}
+          collapsedWidth={72}
+          collapsed={rail}
+          trigger={null}
+          style={{ position: "sticky", top: 0, height: "100vh", overflow: "auto", display: "flex", flexDirection: "column" }}
+        >
+          <div style={{ display: "flex", flexDirection: "column", minHeight: "100%" }}>
+            <div style={{ padding: "20px 18px", display: "flex", alignItems: "center", justifyContent: rail ? "center" : "space-between", color: "#fff" }}>
+              {!rail && (
+                <span style={{ display: "flex", alignItems: "center", gap: 3 }}>
+                  <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 20, fontWeight: 600 }}>Ma Bouate</span>
+                  <span style={{ width: 5, height: 5, background: T.gold, display: "inline-block" }} />
                 </span>
+              )}
+              <Tooltip title={rail ? "Ouvrir le menu" : "Réduire le menu"} placement="right">
+                <Button type="text" className="nav-collapse-btn" onClick={() => setCollapsed(!rail)}
+                  icon={rail ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />} style={{ color: "#B9BFCF" }} />
+              </Tooltip>
+            </div>
+            <Menu
+              theme="dark"
+              mode="inline"
+              inlineCollapsed={rail}
+              selectedKeys={[view]}
+              openKeys={rail ? undefined : openKeys}
+              onOpenChange={setOpenKeys}
+              items={menuItems}
+              onClick={({ key }) => go(key)}
+              style={{ flex: 1, borderInlineEnd: 0, padding: "0 8px" }}
+            />
+            {!installed && !rail && (
+              <div style={{ padding: "0 14px 14px" }}>
+                <Card size="small" style={{ background: "rgba(255,255,255,0.05)", borderColor: "rgba(255,255,255,0.08)" }}>
+                  <Space align="center" size={8} style={{ marginBottom: 6 }}>
+                    <Avatar size={26} style={{ background: T.gold }} icon={<Download size={13} />} />
+                    <span style={{ fontSize: 13, fontWeight: 600, color: "#fff" }}>Installer l'application</span>
+                  </Space>
+                  <p style={{ fontSize: 11.5, color: "#B9BFCF", lineHeight: 1.4, margin: "0 0 10px" }}>
+                    Accédez à Ma Bouate en un clic depuis votre écran d'accueil, même hors ligne.
+                  </p>
+                  <Button type="primary" block size="small" icon={<Download size={13} />}
+                    onClick={() => { if (canInstall) promptInstall(); setShowInstallModal(true); }}>
+                    Installer maintenant
+                  </Button>
+                </Card>
               </div>
-              <p style={{ fontSize: 11.5, color: "#B9BFCF", lineHeight: 1.4, margin: 0 }}>
-                Accédez à Ma Bouate en un clic directement depuis votre écran d'accueil, même hors ligne.
-              </p>
-              <button
-                onClick={() => {
-                  if (canInstall) {
-                    promptInstall();
-                  }
-                  setShowInstallModal(true);
-                }}
-                style={{
-                  background: `linear-gradient(135deg, ${T.gold} 0%, #D49D43 100%)`,
-                  border: "none",
-                  borderRadius: 8,
-                  color: "#fff",
-                  padding: "8px 12px",
-                  fontSize: 12.5,
-                  fontWeight: 600,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 6,
-                  transition: "all 0.2s ease-in-out",
-                  outline: "none"
-                }}
-                onMouseOver={(e) => e.currentTarget.style.filter = "brightness(1.1)"}
-                onMouseOut={(e) => e.currentTarget.style.filter = "brightness(1)"}
-              >
-                <Download size={13} />
-                Installer maintenant
-              </button>
-            </div>
-          </div>
-        )}
-        {!rail && (
-          <div style={{ padding: "16px 20px", borderTop: "1px solid #ffffff1f" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
-              <div style={{ width: 30, height: 30, borderRadius: 8, background: T.gold, color: T.goldFg, fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, overflow: "hidden" }}>
-                {entreprise?.logoUrl
-                  ? <img src={entreprise.logoUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                  : entreprise?.nom?.[0]?.toUpperCase() || "F"}
-              </div>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 12.5, color: "#fff", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{entreprise?.nom}</div>
-                {role && <div style={{ fontSize: 10.5, color: "#8891A3", textTransform: "capitalize" }}>{role.replace("_", " ")}</div>}
-              </div>
-            </div>
-            <div onClick={() => setConfirmingLogout(true)} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "#B9BFCF", cursor: "pointer" }}>
-              <LogOut size={15} /> Déconnexion
-            </div>
-          </div>
-        )}
-      </aside>
-      <main style={{ flex: 1, minWidth: 0 }}>
-        <header className="app-header" style={{ background: T.paper, borderBottom: `1px solid ${T.line}`, padding: "18px 30px", display: "flex", alignItems: "center", gap: 14 }}>
-          <h1 className="app-header-title" style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontSize: 21, flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{current?.label}</h1>
-          <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 8 : 10 }}>
-            <div
-              className="connection-pill"
-              title={online ? "En ligne — données synchronisées" : "Hors ligne — mode déconnecté actif"}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "6px 12px",
-                borderRadius: 20,
-                fontSize: 12,
-                fontWeight: 500,
-                background: online ? T.tealSoft : T.brickSoft,
-                color: online ? T.teal : T.brick,
-                border: `1px solid ${alpha(online ? T.teal : T.brick, 20)}`,
-                transition: "all 0.3s ease",
-              }}
-            >
-              <span style={{
-                width: 7, height: 7, borderRadius: "50%",
-                background: online ? T.teal : T.brick,
-                boxShadow: `0 0 6px ${online ? T.teal : T.brick}`
-              }} />
-              {online ? <Wifi size={13} /> : <WifiOff size={13} />}
-              <span className="connection-label">{online ? "En ligne" : "Hors ligne"}</span>
-            </div>
-            <NotifsBell userId={userId} entrepriseId={entreprise?.id} />
-            <ThemeToggle />
-            <button onClick={onToggleAmounts} title={amountsHidden ? "Afficher les montants" : "Masquer les montants"}
-              style={{ background: "none", border: `1px solid ${T.line}`, borderRadius: 8, width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: amountsHidden ? T.gold : T.inkSoft, flexShrink: 0 }}>
-              {amountsHidden ? <EyeOff size={17} /> : <Eye size={17} />}
-            </button>
-            <div style={{ position: "relative" }}>
-              <button onClick={() => setProfileOpen((o) => !o)} title="Mon profil"
-                style={{ background: "none", border: "none", borderRadius: 8, padding: "4px 6px", display: "flex", alignItems: "center", gap: 8, cursor: "pointer", flexShrink: 0 }}>
-                <span style={{ width: 30, height: 30, borderRadius: 8, background: T.gold, color: T.goldFg, fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 12, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, overflow: "hidden" }}>
-                  {initiales}
-                </span>
-                <span className="user-profile-name" style={{ fontSize: 12.5, fontWeight: 600, color: T.ink, maxWidth: 140, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{profile?.nom_complet}</span>
-                <ChevronDown size={14} className="user-profile-name" style={{ color: T.inkSoft, transition: "transform .2s ease", transform: profileOpen ? "rotate(180deg)" : "none" }} />
-              </button>
-              {profileOpen && (
-                <>
-                  <div style={{ position: "fixed", inset: 0, zIndex: 200 }} onClick={() => setProfileOpen(false)} />
-                  <div className="profile-popover" style={{ position: "absolute", top: 44, right: 0, width: 260, maxWidth: "calc(100vw - 32px)", background: T.paper, border: `1px solid ${T.line}`, borderRadius: 12, boxShadow: `0 12px 32px ${alpha(T.sidebar, 16)}`, zIndex: 201, overflow: "hidden", fontFamily: "'IBM Plex Sans', sans-serif" }}>
-                    <div style={{ padding: 14, borderBottom: `1px solid ${T.line}`, background: T.bg, display: "flex", alignItems: "center", gap: 10 }}>
-                      <div style={{ width: 34, height: 34, borderRadius: 8, background: T.gold, color: T.goldFg, fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                        {initiales}
-                      </div>
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ fontSize: 13.5, fontWeight: 600, color: T.ink, fontFamily: "'Space Grotesk', sans-serif" }}>{profile?.nom_complet || "Utilisateur"}</div>
-                        <div style={{ fontSize: 11.5, color: T.inkSoft, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{profile?.email}</div>
-                      </div>
-                    </div>
-                    <div>
-                      <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 14px", fontSize: 12.5, color: T.ink }}>
-                        <span style={{ color: T.inkSoft }}>Rôle</span>
-                        <span style={{ fontWeight: 600, textTransform: "capitalize" }}>{role?.replace("_", " ")}</span>
-                      </div>
-                      <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 14px", paddingTop: 0, fontSize: 12.5, color: T.ink, gap: 10 }}>
-                        <span style={{ color: T.inkSoft, flexShrink: 0 }}>Entreprise</span>
-                        <span style={{ fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{entreprise?.nom}</span>
-                      </div>
-                    </div>
-                    <div style={{ padding: "10px 14px", borderTop: `1px solid ${T.line}` }}>
-                      <button onClick={() => { setProfileOpen(false); setConfirmingLogout(true); }}
-                        style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", background: "none", border: `1px solid ${T.line}`, borderRadius: 8, padding: "8px 12px", fontSize: 12.5, fontWeight: 600, color: T.brick, cursor: "pointer" }}>
-                        <LogOut size={14} /> Se déconnecter
-                      </button>
-                    </div>
-                  </div>
-                </>
+            )}
+            <div style={{ padding: rail ? "14px 0" : "14px 18px", borderTop: "1px solid #ffffff1f", display: "flex", alignItems: "center", gap: 10, justifyContent: rail ? "center" : "flex-start" }}>
+              <Avatar shape="square" size={32} src={entreprise?.logoUrl || undefined} style={{ background: T.gold, color: T.goldFg, fontWeight: 700, flexShrink: 0 }}>
+                {entreprise?.nom?.[0]?.toUpperCase() || "M"}
+              </Avatar>
+              {!rail && (
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ fontSize: 12.5, color: "#fff", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{entreprise?.nom}</div>
+                  {role && <div style={{ fontSize: 10.5, color: "#8891A3", textTransform: "capitalize" }}>{role.replace("_", " ")}</div>}
+                </div>
+              )}
+              {!rail && (
+                <Tooltip title="Déconnexion">
+                  <Button type="text" onClick={confirmLogout} icon={<LogOut size={15} />} style={{ color: "#B9BFCF" }} />
+                </Tooltip>
               )}
             </div>
           </div>
-        </header>
-        <div className="app-content" style={{ padding: 30, ...(view === "messages" ? { display: "flex", flexDirection: "column" } : {}) }}>{children}</div>
-      </main>
+        </Layout.Sider>
+      )}
+      <Layout style={{ minWidth: 0, background: T.bg }}>
+        <Layout.Header className="app-header" style={{ background: T.paper, borderBottom: `1px solid ${T.line}`, padding: isMobile ? "0 14px" : "0 28px", height: isMobile ? 60 : 68, lineHeight: "normal", display: "flex", alignItems: "center", gap: 12, position: "sticky", top: 0, zIndex: 50 }}>
+          <Typography.Title level={4} className="app-header-title" style={{ margin: 0, flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontFamily: "'Space Grotesk', sans-serif" }}>
+            {current?.label}
+          </Typography.Title>
+          <Space size={isMobile ? 6 : 10} align="center">
+            <Tooltip title={online ? "En ligne — données synchronisées" : "Hors ligne — mode déconnecté actif"}>
+              <Tag className="connection-pill" color={online ? "success" : "error"} icon={online ? <Wifi size={12} style={{ marginInlineEnd: isMobile ? 0 : 5, verticalAlign: -2 }} /> : <WifiOff size={12} style={{ marginInlineEnd: isMobile ? 0 : 5, verticalAlign: -2 }} />} style={{ marginInlineEnd: 0, borderRadius: 20, padding: isMobile ? "3px 7px" : "3px 10px" }}>
+                {!isMobile && (online ? "En ligne" : "Hors ligne")}
+              </Tag>
+            </Tooltip>
+            <NotifsBell userId={userId} entrepriseId={entreprise?.id} />
+            <ThemeToggle />
+            <Tooltip title={amountsHidden ? "Afficher les montants" : "Masquer les montants"}>
+              <Button onClick={onToggleAmounts} icon={amountsHidden ? <EyeOff size={16} /> : <Eye size={16} />} style={{ color: amountsHidden ? T.gold : undefined }} />
+            </Tooltip>
+            <Dropdown menu={profileMenu} trigger={["click"]} placement="bottomRight">
+              <Button type="text" style={{ display: "flex", alignItems: "center", gap: 8, paddingInline: 6, height: 40 }}>
+                <Avatar shape="square" size={30} style={{ background: T.gold, color: T.goldFg, fontWeight: 700, fontSize: 12 }}>{initiales}</Avatar>
+                {!isMobile && <span style={{ fontSize: 12.5, fontWeight: 600, maxWidth: 140, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{profile?.nom_complet}</span>}
+                {!isMobile && <ChevronDown size={14} style={{ opacity: 0.6 }} />}
+              </Button>
+            </Dropdown>
+          </Space>
+        </Layout.Header>
+        <Layout.Content className="app-content" style={{ padding: 28, ...(view === "messages" ? { display: "flex", flexDirection: "column" } : {}) }}>{children}</Layout.Content>
+      </Layout>
 
       {isMobile && (
         <MobileTabBar
@@ -403,74 +271,32 @@ export function Shell({ view, setView, onLogout, children, entreprise, role, amo
           quickActions={mobileQuickActions}
           menuItems={mobileMenuItems}
           view={view}
-          setView={go}
+          setView={(k) => (k === "__logout__" ? confirmLogout() : go(k))}
           onOpenMenu={() => {}}
           onQuickCreate={onQuickCreate}
         />
       )}
 
-      {confirmingLogout && (
-        <Modal title="Se déconnecter ?" onClose={() => setConfirmingLogout(false)}>
-          <p style={{ fontSize: 13, color: T.inkSoft, lineHeight: 1.7, marginBottom: 20 }}>
-            Vous allez être déconnecté de Ma Bouate. Vos données restent enregistrées et
-            vous pourrez vous reconnecter à tout moment avec votre e-mail et votre mot de passe.
-          </p>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <Btn variant="danger" onClick={() => { setConfirmingLogout(false); onLogout(); }}>Oui, me déconnecter</Btn>
-            <Btn variant="ghost" onClick={() => setConfirmingLogout(false)}>Annuler</Btn>
-          </div>
-        </Modal>
-      )}
-
       {showInstallModal && (
-        <Modal title="Processus d'installation" onClose={() => setShowInstallModal(false)}>
-          <p style={{ fontSize: 13, color: T.inkSoft, lineHeight: 1.6, marginBottom: 16 }}>
+        <Modal title="Installer Ma Bouate" onClose={() => setShowInstallModal(false)}
+          footer={
+            <Space style={{ display: "flex", justifyContent: "flex-end" }}>
+              <Btn variant="ghost" onClick={() => setShowInstallModal(false)}>Fermer</Btn>
+              <Btn variant="gold" icon={Download} onClick={async () => { if (canInstall) await promptInstall(); setShowInstallModal(false); }}>Installer maintenant</Btn>
+            </Space>
+          }>
+          <Typography.Paragraph type="secondary">
             Installez l'application Ma Bouate sur votre ordinateur ou votre smartphone pour un accès direct en un clic, même hors ligne.
-          </p>
-
-          <div style={{ background: T.bg, padding: 14, borderRadius: 10, marginBottom: 20 }}>
-            <div style={{ fontSize: 12.5, fontWeight: 600, color: T.ink, marginBottom: 8, display: "flex", alignItems: "center", gap: 6 }}>
-              <Download size={15} style={{ color: T.gold }} /> Selon votre navigateur et votre appareil :
+          </Typography.Paragraph>
+          <Card size="small" title={<span><Download size={14} style={{ color: T.accent, verticalAlign: -2 }} /> Selon votre navigateur et votre appareil</span>}>
+            <div style={{ fontSize: 13, lineHeight: 1.7, display: "flex", flexDirection: "column", gap: 10 }}>
+              <div><b>Chrome, Edge, Brave & Android :</b><br />Cliquez sur <b>« Installer maintenant »</b> pour lancer l'installation.</div>
+              <div><b>Mac (Safari) :</b><br />Menu <b>Fichier</b> puis <b>« Ajouter au Dock »</b>.</div>
+              <div><b>iPhone & iPad (Safari) :</b><br />Bouton <b>Partager</b>, puis <b>« Sur l'écran d'accueil »</b>.</div>
             </div>
-
-            <div style={{ fontSize: 12.5, color: T.inkSoft, lineHeight: 1.7, display: "flex", flexDirection: "column", gap: 10 }}>
-              <div>
-                <b>Sur Chrome, Edge, Brave & Android :</b>
-                <br />
-                Cliquez sur le bouton <b>« Installer maintenant »</b> ci-dessous pour déclencher l'installation directe sur votre machine.
-              </div>
-              <div>
-                <b>Sur Mac (Safari) :</b>
-                <br />
-                Allez dans le menu <b>Fichier</b> en haut de Safari puis sélectionnez <b>« Ajouter au Dock »</b>.
-              </div>
-              <div>
-                <b>Sur iPhone & iPad (Safari) :</b>
-                <br />
-                Appuyez sur le bouton <b>Partager</b> (le carré avec la flèche vers le haut), puis défilez et touchez <b>« Sur l'écran d'accueil »</b>.
-              </div>
-            </div>
-          </div>
-
-          <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
-            <Btn variant="ghost" onClick={() => setShowInstallModal(false)}>
-              Fermer
-            </Btn>
-            <Btn
-              variant="gold"
-              onClick={async () => {
-                if (canInstall) {
-                  await promptInstall();
-                }
-                setShowInstallModal(false);
-              }}
-              style={{ display: "flex", alignItems: "center", gap: 6 }}
-            >
-              <Download size={15} /> Installer maintenant
-            </Btn>
-          </div>
+          </Card>
         </Modal>
       )}
-    </div>
+    </Layout>
   );
 }

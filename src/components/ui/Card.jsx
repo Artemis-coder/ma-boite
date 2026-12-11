@@ -1,14 +1,20 @@
 import React from "react";
-import { T } from "../../lib/theme";
+import { Card as AntCard } from "antd";
 
-export function Card({ children, style, className, onClick }) {
+// Conteneur -> antd Card (sans padding imposé : les écrans gèrent leur espacement).
+export function Card({ children, style, className, onClick, title, extra }) {
   return (
-    <div
+    <AntCard
       className={className}
       onClick={onClick}
-      style={{ background: T.paper, border: `1px solid ${T.line}`, borderRadius: 14, overflow: "hidden", boxShadow: "0 1px 2px rgba(22,33,58,.04)", cursor: onClick ? "pointer" : undefined, ...style }}
+      hoverable={Boolean(onClick)}
+      title={title}
+      extra={extra}
+      variant="outlined"
+      styles={{ body: { padding: 0 } }}
+      style={{ overflow: "hidden", ...style }}
     >
       {children}
-    </div>
+    </AntCard>
   );
 }

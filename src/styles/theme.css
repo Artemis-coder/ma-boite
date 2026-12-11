@@ -10,8 +10,11 @@
   --t-ink: #16213A;
   --t-inkSoft: #5B647A;
   --t-line: #D9D6CC;
-  --t-gold: #C98A2B;
-  --t-goldSoft: #F3E3C6;
+  --t-gold: #CDF22B;
+  --t-goldSoft: #F2FBCF;
+  --t-accent: #1E45FB;
+  --t-secondary: #1E45FB;
+  --t-secondarySoft: #E3E9FF;
   --t-teal: #1F7A63;
   --t-tealSoft: #DCEDE6;
   --t-brick: #AE3B45;
@@ -24,7 +27,7 @@
   --t-sidebar: #16213A;
   --t-invert: #16213A;
   --t-invertFg: #FFFFFF;
-  --t-goldFg: #FFFFFF;
+  --t-goldFg: #141A05;
   --t-brickSolid: #AE3B45;
 }
 
@@ -35,8 +38,11 @@
   --t-ink: #EDF0F6;
   --t-inkSoft: #9AA3B8;
   --t-line: #2B3346;
-  --t-gold: #E0A63F;
-  --t-goldSoft: #3B3017;
+  --t-gold: #CDF22B;
+  --t-goldSoft: #2A3210;
+  --t-accent: #CDF22B;
+  --t-secondary: #1E45FB;
+  --t-secondarySoft: #18224A;
   --t-teal: #4CBE97;
   --t-tealSoft: #143229;
   --t-brick: #E06A72;
@@ -49,7 +55,7 @@
   --t-sidebar: #101726;
   --t-invert: #EDF0F6;
   --t-invertFg: #101623;
-  --t-goldFg: #221605;
+  --t-goldFg: #141A05;
   --t-brickSolid: #B23A45;
 }
 
@@ -62,8 +68,11 @@
   --t-ink: #16213A;
   --t-inkSoft: #5B647A;
   --t-line: #D9D6CC;
-  --t-gold: #C98A2B;
-  --t-goldSoft: #F3E3C6;
+  --t-gold: #CDF22B;
+  --t-goldSoft: #F2FBCF;
+  --t-accent: #1E45FB;
+  --t-secondary: #1E45FB;
+  --t-secondarySoft: #E3E9FF;
   --t-teal: #1F7A63;
   --t-tealSoft: #DCEDE6;
   --t-brick: #AE3B45;
@@ -76,7 +85,7 @@
   --t-sidebar: #16213A;
   --t-invert: #16213A;
   --t-invertFg: #FFFFFF;
-  --t-goldFg: #FFFFFF;
+  --t-goldFg: #141A05;
   --t-brickSolid: #AE3B45;
 }
 

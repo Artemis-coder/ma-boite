@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { Segmented } from "antd";
 import { Plus, ArrowRight, Download, FileText, Edit3, Clock, CheckCircle2, DollarSign, MessageCircle } from "lucide-react";
 import { T, fmt } from "../lib/theme";
 import { td } from "../lib/tableStyles";
@@ -36,7 +37,7 @@ export function Devis({ devis, clients, produits, projets, entreprise, createDev
   const kpiItems = [
     { label: "Total Devis", value: `${totalDevisCount}`, sub: "Tous statuts confondus", tone: T.ink, icon: FileText, onClick: () => setFilter("Tous") },
     { label: "Brouillons", value: `${brouillonsCount}`, sub: "En cours de préparation", tone: T.slate, icon: Edit3, onClick: () => setFilter("Brouillon") },
-    { label: "Devis Envoyés", value: `${enAttenteCount}`, sub: "En attente de signature", tone: T.gold, icon: Clock, onClick: () => setFilter("Envoyé") },
+    { label: "Devis Envoyés", value: `${enAttenteCount}`, sub: "En attente de signature", tone: T.accent, icon: Clock, onClick: () => setFilter("Envoyé") },
     { label: "Devis Acceptés", value: `${acceptesCount}`, sub: "Validés par les clients", tone: T.teal, icon: CheckCircle2, onClick: () => setFilter("Accepté") },
     { label: "Volume Déclaré TTC", value: fmt(totalEstimeTTC), sub: "Total devisé cumulé", tone: T.slate, icon: DollarSign },
   ];
@@ -64,13 +65,7 @@ export function Devis({ devis, clients, produits, projets, entreprise, createDev
     <div>
       <KpiBar items={kpiItems} />
       <div style={{ display: "flex", gap: 6, marginBottom: 14, flexWrap: "wrap" }}>
-        {statuts.map((s) => (
-          <button key={s} onClick={() => setFilter(s)} style={{
-            padding: "6px 14px", borderRadius: 20, fontSize: 12, cursor: "pointer",
-            border: `1px solid ${filter === s ? T.ink : T.line}`, background: filter === s ? T.invert : T.paper,
-            color: filter === s ? T.invertFg : T.inkSoft,
-          }}>{s}</button>
-        ))}
+        <Segmented value={filter} onChange={setFilter} options={statuts.map((s) => ({ value: s, label: s }))} />
       </div>
       <TableShell headers={["N°", "Client", "Projet", "Date", "Montant TTC", "Statut", ""]} onSearch={() => {}} searchPlaceholder="Rechercher…"
         action={canCreate && <Btn icon={Plus} onClick={() => setBuilder({})}>Nouveau devis</Btn>}>

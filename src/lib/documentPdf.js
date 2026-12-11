@@ -2,7 +2,7 @@ import { pdfFmt } from "./pdfFormat";
 import { ligneMontant, totals } from "./helpers";
 
 const INK = [22, 33, 58];
-const GOLD = [201, 138, 43];
+const GOLD = [30, 69, 251]; // couleur secondaire #1E45FB (lisible à l'impression)
 const TEAL = [31, 122, 99];
 const BRICK = [174, 59, 69];
 const SLATE = [92, 107, 138];

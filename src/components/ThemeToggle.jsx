@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { Sun, Moon, Clock } from "lucide-react";
+import { Button, Tooltip } from "antd";
 import { T } from "../lib/theme";
 import { useTheme } from "../lib/useTheme";
 
@@ -26,30 +27,15 @@ export function ThemeToggle({ size = 17 }) {
       : "Mode clair (manuel)";
 
   return (
-    <button
-      ref={btnRef}
-      onClick={toggle}
-      type="button"
-      aria-label={nextLabel}
-      title={titleText}
-      style={{
-        background: "none",
-        border: `1px solid ${T.line}`,
-        borderRadius: 8,
-        width: 36,
-        height: 36,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        cursor: "pointer",
-        color: resolved === "dark" ? T.gold : T.inkSoft,
-        flexShrink: 0,
-        position: "relative",
-        overflow: "hidden",
-      }}
-    >
-      <IconSwap isDark={resolved === "dark"} isAuto={isAuto} size={size} />
-    </button>
+    <Tooltip title={titleText}>
+      <Button
+        ref={btnRef}
+        onClick={toggle}
+        aria-label={nextLabel}
+        icon={<IconSwap isDark={resolved === "dark"} isAuto={isAuto} size={size - 1} />}
+        style={{ color: resolved === "dark" ? T.gold : undefined, overflow: "hidden" }}
+      />
+    </Tooltip>
   );
 }
 

@@ -30,13 +30,19 @@ export function useEntreprise(entrepriseId) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (attempt = 0) => {
     if (!entrepriseId) return;
-    const { data, error } = await db.from("entreprises").select("*").eq("id", entrepriseId).single();
-    if (error) {
+    const { data, error } = await db.from("entreprises").select("*").eq("id", entrepriseId).maybeSingle();
+    // Juste après l'inscription, la session peut ne pas être encore propagée :
+    // on réessaie quelques fois avant d'abandonner.
+    if (!error && !data && attempt < 6) {
+      setTimeout(() => load(attempt + 1), 500 * (attempt + 1));
+      return;
+    }
+    if (error || !data) {
       // eslint-disable-next-line no-console
-      console.error("Facturo: échec du chargement de l'entreprise —", error.message);
-      setLoadError(error.message);
+      console.error("Ma Bouate : échec du chargement de l'entreprise —", error?.message || "introuvable");
+      setLoadError(error?.message || "Entreprise introuvable");
     } else {
       setEntreprise(mapRow(data));
       setLoadError(null);

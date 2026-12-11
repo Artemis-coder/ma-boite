@@ -1,6 +1,7 @@
 import React, { useState } from "react";
+import { Checkbox, Input } from "antd";
 import { UserPlus, X, Copy, MessageCircle, Check, Clock, Mail, RefreshCw, AlertTriangle, Users as UsersIcon, UserCheck, Trash2, Shield, ShieldOff, Lock, Unlock, UserX } from "lucide-react";
-import { T, inputStyle } from "../lib/theme";
+import { T } from "../lib/theme";
 import { td } from "../lib/tableStyles";
 import { Card, Field, Btn, Select, Modal, KpiBar, Badge } from "./ui";
 import { SITE_URL } from "../lib/siteUrl";
@@ -125,7 +126,7 @@ export function Users({
     <div>
       <KpiBar items={[
         { label: "Utilisateurs", value: `${totalUsers}`, sub: "Comptes de l'entreprise", tone: T.ink, icon: UsersIcon },
-        { label: "Prestataires", value: `${totalPrestataires}`, sub: "Partenaires enregistrés", tone: T.gold, icon: UserCheck },
+        { label: "Prestataires", value: `${totalPrestataires}`, sub: "Partenaires enregistrés", tone: T.accent, icon: UserCheck },
         { label: "Comptes actifs", value: `${totalWithAccount}`, sub: "Avec accès à la plateforme", tone: T.teal, icon: UserCheck },
       ]} />
 
@@ -239,7 +240,7 @@ export function Users({
 
       {inviting && (
         <Modal title="Inviter un membre" onClose={() => setInviting(false)}>
-          <Field label="Adresse e-mail"><input style={inputStyle} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="collegue@entreprise.ci" /></Field>
+          <Field label="Adresse e-mail"><Input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="collegue@entreprise.ci" /></Field>
           <Field label="Rôle">
             <Select value={role} onChange={(e) => setRole(e.target.value)}>
               {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
@@ -268,8 +269,8 @@ export function Users({
             </div>
           )}
           <p style={{ fontSize: 11.5, color: T.inkSoft, marginBottom: 8 }}>En secours, vous pouvez aussi partager ce message vous-même :</p>
-          <textarea readOnly value={buildMessage(entreprise?.nom || "votre entreprise", justInvited.email, justInvited.role)}
-            style={{ ...inputStyle, height: "auto", minHeight: 140, padding: "10px 12px", fontSize: 12, lineHeight: 1.6, marginBottom: 14 }} />
+          <Input.TextArea readOnly value={buildMessage(entreprise?.nom || "votre entreprise", justInvited.email, justInvited.role)}
+            style={{ height: "auto", minHeight: 140, padding: "10px 12px", fontSize: 12, lineHeight: 1.6, marginBottom: 14 }} />
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <Btn variant="ghost" icon={Copy} onClick={() => copier(buildMessage(entreprise?.nom || "votre entreprise", justInvited.email, justInvited.role))}>Copier le message</Btn>
             <a href={`https://wa.me/?text=${encodeURIComponent(buildMessage(entreprise?.nom || "votre entreprise", justInvited.email, justInvited.role))}`}
@@ -283,8 +284,8 @@ export function Users({
       {/* Partager le message d'une invitation déjà existante */}
       {sharing && (
         <Modal title={`Message pour ${sharing.email}`} onClose={() => setSharing(null)}>
-          <textarea readOnly value={buildMessage(entreprise?.nom || "votre entreprise", sharing.email, sharing.role)}
-            style={{ ...inputStyle, height: "auto", minHeight: 140, padding: "10px 12px", fontSize: 12, lineHeight: 1.6, marginBottom: 14 }} />
+          <Input.TextArea readOnly value={buildMessage(entreprise?.nom || "votre entreprise", sharing.email, sharing.role)}
+            style={{ height: "auto", minHeight: 140, padding: "10px 12px", fontSize: 12, lineHeight: 1.6, marginBottom: 14 }} />
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <Btn variant="gold" icon={Copy} onClick={() => copier(buildMessage(entreprise?.nom || "votre entreprise", sharing.email, sharing.role))}>Copier le message</Btn>
             <a href={`https://wa.me/?text=${encodeURIComponent(buildMessage(entreprise?.nom || "votre entreprise", sharing.email, sharing.role))}`}
@@ -339,7 +340,7 @@ export function Users({
             </p>
             {projetsLies > 0 && (
               <label style={{ display: "flex", alignItems: "flex-start", gap: 10, background: T.bg, border: `1px solid ${T.line}`, borderRadius: 10, padding: "10px 12px", marginBottom: 14, fontSize: 12.5, color: T.ink, cursor: "pointer", lineHeight: 1.5 }}>
-                <input type="checkbox" checked={supprimerAussiProjets} onChange={(e) => setSupprimerAussiProjets(e.target.checked)} style={{ marginTop: 2, accentColor: T.brick }} />
+                <Checkbox checked={supprimerAussiProjets} onChange={(e) => setSupprimerAussiProjets(e.target.checked)} style={{ marginTop: 2, accentColor: T.brick }} />
                 <span>
                   Supprimer aussi <b>{projetsLies} projet{projetsLies > 1 ? "s" : ""}</b> lié{projetsLies > 1 ? "s" : ""} à ce prestataire.
                   <span style={{ display: "block", color: T.inkSoft, marginTop: 2 }}>Les devis et factures rattachés à ces projets seront conservés et détachés.</span>

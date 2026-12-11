@@ -1,6 +1,7 @@
 import React, { useState } from "react";
+import { Input } from "antd";
 import { Plus, Pencil, Package, Layers, Zap, DollarSign } from "lucide-react";
-import { T, fmt, inputStyle } from "../lib/theme";
+import { T, fmt } from "../lib/theme";
 import { td } from "../lib/tableStyles";
 import { TableShell, Btn, Modal, Field, Select, Card, EmptyState, KpiBar } from "./ui";
 
@@ -16,7 +17,7 @@ export function Produits({ produits, onSaveProduit, notify, canEdit = true }) {
 
   const kpis = [
     { label: "Catalogue Total", value: `${totalProduits}`, sub: "Articles & Prestations", tone: T.ink, icon: Layers },
-    { label: "Services & Formations", value: `${servicesCount}`, sub: "Prestations immatérielles", tone: T.gold, icon: Zap },
+    { label: "Services & Formations", value: `${servicesCount}`, sub: "Prestations immatérielles", tone: T.accent, icon: Zap },
     { label: "Produits Physiques", value: `${produitsPhysiquesCount}`, sub: "Articles en stock / vente", tone: T.teal, icon: Package },
     { label: "Prix Unitaire Moyen HT", value: fmt(prixMoyenHT), sub: "Moyenne du catalogue", tone: T.slate, icon: DollarSign },
   ];
@@ -62,15 +63,15 @@ function ProduitForm({ data, onSave }) {
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   return (
     <div>
-      <Field label="Nom"><input style={inputStyle} value={form.nom} onChange={set("nom")} /></Field>
+      <Field label="Nom"><Input value={form.nom} onChange={set("nom")} /></Field>
       <div className="grid-3" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 14 }}>
         <Field label="Catégorie">
           <Select value={form.categorie} onChange={set("categorie")}>
             {["Service", "Produit", "Formation", "Abonnement"].map((c) => <option key={c}>{c}</option>)}
           </Select>
         </Field>
-        <Field label="Prix HT (FCFA)"><input type="number" style={inputStyle} value={form.prixHT} onChange={set("prixHT")} /></Field>
-        <Field label="TVA (%)"><input type="number" style={inputStyle} value={form.tva} onChange={set("tva")} /></Field>
+        <Field label="Prix HT (FCFA)"><Input type="number" value={form.prixHT} onChange={set("prixHT")} /></Field>
+        <Field label="TVA (%)"><Input type="number" value={form.tva} onChange={set("tva")} /></Field>
       </div>
       <Btn variant="gold" onClick={() => onSave(form)}>Enregistrer</Btn>
     </div>

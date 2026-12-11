@@ -1,50 +1,40 @@
 import React from "react";
+import { Card, Col, Row, Statistic } from "antd";
 import { T } from "../../lib/theme";
-import { Card } from "./Card";
 
+// Indicateurs clés -> antd Statistic dans des Card, grille responsive.
 export function KpiBar({ items = [] }) {
   if (!items || items.length === 0) return null;
-
+  const lg = items.length >= 4 ? 6 : Math.floor(24 / items.length);
   return (
-    <div
-      className="grid-kpi"
-      style={{
-        display: "grid",
-        gridTemplateColumns: `repeat(auto-fit, minmax(${items.length > 4 ? "180px" : "200px"}, 1fr))`,
-        gap: 14,
-        marginBottom: 20
-      }}
-    >
+    <Row gutter={[14, 14]} style={{ marginBottom: 20 }}>
       {items.map((k, i) => {
         const Icon = k.icon;
-        const toneColor = k.tone || T.ink;
+        const tone = k.tone || T.ink;
         return (
-          <Card
-            key={i}
-            className="kpi-card"
-            onClick={k.onClick}
-            style={{
-              padding: "16px 18px",
-              borderLeft: `4px solid ${toneColor}`,
-              cursor: k.onClick ? "pointer" : "default",
-              transition: "transform 0.15s ease, box-shadow 0.15s ease",
-            }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 }}>
-              <span style={{ fontSize: 12, color: T.inkSoft, fontWeight: 500 }}>{k.label}</span>
-              {Icon && <Icon size={16} color={toneColor} style={{ opacity: 0.9 }} />}
-            </div>
-            <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 24, fontWeight: 700, color: T.ink }}>
-              {k.value}
-            </div>
-            {k.sub && (
-              <div style={{ fontSize: 11, color: T.inkSoft, marginTop: 4 }}>
-                {k.sub}
-              </div>
-            )}
-          </Card>
+          <Col key={i} {...(items.length > 4 ? { flex: "1 1 170px" } : { xs: 24, sm: 12, lg })}>
+            <Card
+              hoverable={Boolean(k.onClick)}
+              onClick={k.onClick}
+              size="small"
+              style={{ borderInlineStart: `4px solid ${tone}`, height: "100%" }}
+              styles={{ body: { padding: "14px 16px" } }}
+            >
+              <Statistic
+                title={
+                  <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                    <span>{k.label}</span>
+                    {Icon && <Icon size={16} color={tone} />}
+                  </span>
+                }
+                value={k.value}
+                styles={{ content: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700 } }}
+              />
+              {k.sub && <div style={{ fontSize: 11.5, color: T.inkSoft, marginTop: 4 }}>{k.sub}</div>}
+            </Card>
+          </Col>
         );
       })}
-    </div>
+    </Row>
   );
 }

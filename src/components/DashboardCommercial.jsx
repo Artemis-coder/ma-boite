@@ -8,7 +8,7 @@ import { Card, Badge, KpiBar } from "./ui";
 const STATUS_COLORS = {
   Accepté: "#1F7A63",
   Refusé: "#AE3B45",
-  Envoyé: "#C98A2B",
+  Envoyé: "#1E45FB",
   Brouillon: "#5C6B8A",
   Expiré: "#9AA3B8",
 };
@@ -41,10 +41,10 @@ export function DashboardCommercial({ devis, clients, projets, setView }) {
     { name: "Brouillons", value: devis.filter((d) => d.statut === "Brouillon").length },
   ].filter((d) => d.value > 0);
 
-  const pieColors = [P.teal, P.gold, P.brick, P.slate];
+  const pieColors = [P.teal, P.secondary, P.brick, P.slate];
 
   const kpis = [
-    { label: "Prospects", value: `${prospects.length}`, sub: "Opportunités en cours", tone: T.gold, icon: UserPlus, onClick: () => setView("clients") },
+    { label: "Prospects", value: `${prospects.length}`, sub: "Opportunités en cours", tone: T.accent, icon: UserPlus, onClick: () => setView("clients") },
     { label: "Clients Validés", value: `${clientsValides.length}`, sub: "Comptes actifs", tone: T.teal, icon: UserCheck, onClick: () => setView("clients") },
     { label: "Devis en Attente", value: `${devisEnAttente}`, sub: "À relancer", tone: T.slate, icon: FileText, onClick: () => setView("devis") },
     { label: "Taux de Conversion", value: `${tauxConversion}%`, sub: "Devis transformés", tone: T.teal, icon: TrendingUp, onClick: () => setView("devis") },

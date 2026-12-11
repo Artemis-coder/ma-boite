@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { T, inputStyle } from "../lib/theme";
+import { Input } from "antd";
+import { T } from "../lib/theme";
 import { Card, Field, Btn } from "./ui";
 
 export function Parametres({ entreprise, onSaveParametres, notify, canEdit = true }) {
@@ -22,11 +23,11 @@ export function Parametres({ entreprise, onSaveParametres, notify, canEdit = tru
     <Card style={{ padding: 24, maxWidth: 560 }}>
       <fieldset disabled={!canEdit} style={{ border: "none", padding: 0, margin: 0 }}>
         <div className="grid-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-          <Field label="TVA par défaut (%)"><input type="number" style={inputStyle} value={form.tvaDefaut} onChange={set("tvaDefaut")} /></Field>
-          <Field label="Préfixe devis"><input style={inputStyle} value={form.prefixeDevis} onChange={set("prefixeDevis")} /></Field>
-          <Field label="Prochain numéro de devis"><input type="number" style={inputStyle} value={form.prochainNumeroDevis} onChange={set("prochainNumeroDevis")} /></Field>
-          <Field label="Préfixe factures"><input style={inputStyle} value={form.prefixeFacture} onChange={set("prefixeFacture")} /></Field>
-          <Field label="Prochain numéro de facture"><input type="number" style={inputStyle} value={form.prochainNumeroFacture} onChange={set("prochainNumeroFacture")} /></Field>
+          <Field label="TVA par défaut (%)"><Input type="number" value={form.tvaDefaut} onChange={set("tvaDefaut")} /></Field>
+          <Field label="Préfixe devis"><Input value={form.prefixeDevis} onChange={set("prefixeDevis")} /></Field>
+          <Field label="Prochain numéro de devis"><Input type="number" value={form.prochainNumeroDevis} onChange={set("prochainNumeroDevis")} /></Field>
+          <Field label="Préfixe factures"><Input value={form.prefixeFacture} onChange={set("prefixeFacture")} /></Field>
+          <Field label="Prochain numéro de facture"><Input type="number" value={form.prochainNumeroFacture} onChange={set("prochainNumeroFacture")} /></Field>
         </div>
       </fieldset>
       {[

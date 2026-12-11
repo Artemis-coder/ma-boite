@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from "react";
+import { Button, Input } from "antd";
 import {
   FolderKanban, FileSignature, ListTodo, LogOut, X, Plus,
   Download, MessageCircle, CalendarClock, AlertTriangle, Handshake, Wifi, WifiOff,
   KeyRound, ChevronRight, ChevronDown, Clock, History, GitBranch, Trash2, Pencil,
   CheckCircle2, Lock, FileX, FolderOpen, Paperclip, Eye, Search, MessageSquare,
 } from "lucide-react";
-import { T, inputStyle, alpha } from "../lib/theme";
+import { T, alpha } from "../lib/theme";
 import { alerteTache, SEUIL_ALERTE_JOURS } from "../lib/helpers";
 import { usePrestatairePortal } from "../lib/usePrestatairePortal";
 import { useOnlineStatus } from "../lib/useOnlineStatus";
@@ -13,7 +14,7 @@ import { downloadContractPdf, downloadContractDocument } from "../lib/contractPd
 import { formatTaille, telechargerFichier } from "../lib/fichierUtils";
 import { FICHIER_CATEGORIES } from "../lib/useFichiersProjets";
 import { IconeFichier, CategorieBadge, FichierApercu } from "./FichierApercu";
-import { Btn, Modal, Field, Select, Badge, Card, EmptyState, Toast, LoadingState, KpiBar } from "./ui";
+import { Btn, Modal, Field, Select, Badge, Card, EmptyState, Toast, LoadingState, KpiBar, DateInput } from "./ui";
 import { Messages } from "./Messages";
 import { db, getPasswordStatus, setInitialPassword } from "../lib/db";
 import { NotifsBell } from "./NotifsBell";
@@ -38,7 +39,7 @@ function AlerteBadge({ alr }) {
   if (alr.level === "retard") {
     return <span style={{ background: T.brickSoft, color: T.brick, fontFamily: "'IBM Plex Mono', monospace", fontSize: 10.5, letterSpacing: 0.4, textTransform: "uppercase", padding: "3px 8px", borderRadius: 20, border: `1px solid ${alpha(T.brick, 20)}`, whiteSpace: "nowrap", fontWeight: 600 }}>En retard de {alr.jours} j</span>;
   }
-  return <span style={{ background: T.goldSoft, color: T.gold, fontFamily: "'IBM Plex Mono', monospace", fontSize: 10.5, letterSpacing: 0.4, textTransform: "uppercase", padding: "3px 8px", borderRadius: 20, border: `1px solid ${alpha(T.gold, 20)}`, whiteSpace: "nowrap", fontWeight: 600 }}>{alr.jours === 0 ? "Aujourd'hui" : `J-${alr.jours}`}</span>;
+  return <span style={{ background: T.goldSoft, color: T.accent, fontFamily: "'IBM Plex Mono', monospace", fontSize: 10.5, letterSpacing: 0.4, textTransform: "uppercase", padding: "3px 8px", borderRadius: 20, border: `1px solid ${alpha(T.gold, 20)}`, whiteSpace: "nowrap", fontWeight: 600 }}>{alr.jours === 0 ? "Aujourd'hui" : `J-${alr.jours}`}</span>;
 }
 
 export function PortalPrestataire({ entrepriseId, userId, entreprise, onLogout }) {
@@ -177,7 +178,7 @@ export function PortalPrestataire({ entrepriseId, userId, entreprise, onLogout }
     return (
       <div style={{ minHeight: "100vh", background: T.sidebar, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'IBM Plex Sans', sans-serif", padding: 24 }}>
         <div style={{ maxWidth: 420, textAlign: "center" }}>
-          <Handshake size={36} style={{ color: T.gold, marginBottom: 14 }} />
+          <Handshake size={36} style={{ color: T.accent, marginBottom: 14 }} />
           <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 19, marginBottom: 10 }}>Espace prestataire indisponible</div>
           <p style={{ color: "#B9BFCF", fontSize: 13, lineHeight: 1.7, marginBottom: 18 }}>
             Votre compte n'est relié à aucune fiche prestataire. Contactez l'entreprise qui vous a invité
@@ -201,7 +202,7 @@ export function PortalPrestataire({ entrepriseId, userId, entreprise, onLogout }
           <button className="nav-close-btn" onClick={() => setNavOpen(false)} style={{ background: "none", border: "none", color: "#B9BFCF", cursor: "pointer", display: "none" }}><X size={20} /></button>
         </div>
         <div style={{ padding: "0 20px 18px", borderBottom: "1px solid #ffffff1f" }}>
-          <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11, color: T.gold, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.6 }}>
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11, color: T.accent, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.6 }}>
             <Handshake size={13} /> Espace Prestataire
           </div>
         </div>
@@ -261,7 +262,7 @@ export function PortalPrestataire({ entrepriseId, userId, entreprise, onLogout }
         <div className="app-content" style={{ padding: 30, ...(tab === "messages" ? { display: "flex", flexDirection: "column" } : {}) }}>
           {alertes.length > 0 && (
             <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 16px", borderRadius: 10, background: enRetard.length > 0 ? T.brickSoft : T.goldSoft, border: `1px solid ${alpha(enRetard.length > 0 ? T.brick : T.gold, 20)}`, marginBottom: 18, flexWrap: "wrap" }}>
-              <AlertTriangle size={16} color={enRetard.length > 0 ? T.brick : T.gold} />
+              <AlertTriangle size={16} color={enRetard.length > 0 ? T.brick : T.accent} />
               <span style={{ fontSize: 12.5, color: T.ink, fontWeight: 600 }}>
                 {enRetard.length > 0 && `${enRetard.length} tâche${enRetard.length > 1 ? "s" : ""} en retard`}
                 {enRetard.length > 0 && proches.length > 0 && " · "}
@@ -275,7 +276,7 @@ export function PortalPrestataire({ entrepriseId, userId, entreprise, onLogout }
             <div>
               <KpiBar items={[
                 { label: "Projets attribués", value: `${liens.length}`, sub: "Missions confiées", tone: T.ink, icon: FolderKanban },
-                { label: "Projets en cours", value: `${liens.filter((l) => projetDe(l.projetId)?.statut === "En cours").length}`, sub: "En progression", tone: T.gold, icon: Clock },
+                { label: "Projets en cours", value: `${liens.filter((l) => projetDe(l.projetId)?.statut === "En cours").length}`, sub: "En progression", tone: T.accent, icon: Clock },
                 { label: "Projets terminés", value: `${liens.filter((l) => projetDe(l.projetId)?.statut === "Terminé").length}`, sub: "Validés", tone: T.teal, icon: CheckCircle2 },
                 { label: "Projets bloqués", value: `${liens.filter((l) => tachesDe(l.projetId).some((t) => t.statut === "Bloquée")).length}`, sub: "Tâche bloquée sur le projet", tone: T.brick, icon: Lock },
               ]} />
@@ -293,7 +294,7 @@ export function PortalPrestataire({ entrepriseId, userId, entreprise, onLogout }
                         <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 15, fontWeight: 600 }}>{pr.nom}</div>
                         <Badge statut={pr.statut} />
                       </div>
-                      {l.mission && <div style={{ fontSize: 12.5, color: T.gold, fontWeight: 600, marginBottom: 6 }}>Mission : {l.mission}</div>}
+                      {l.mission && <div style={{ fontSize: 12.5, color: T.accent, fontWeight: 600, marginBottom: 6 }}>Mission : {l.mission}</div>}
                       {pr.description && <p style={{ fontSize: 12.5, color: T.inkSoft, lineHeight: 1.6, margin: "0 0 10px" }}>{pr.description}</p>}
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12, color: T.inkSoft, flexWrap: "wrap", gap: 6 }}>
                         <span><ListTodo size={12} style={{ verticalAlign: "-2px", marginRight: 5 }} />{done}/{total} tâches terminées</span>
@@ -311,7 +312,7 @@ export function PortalPrestataire({ entrepriseId, userId, entreprise, onLogout }
             <div>
               <KpiBar items={[
                 { label: "Contrats signés", value: `${contrats.filter((c) => c.statut === "Signé").length}`, sub: "Contrats validés", tone: T.teal, icon: CheckCircle2 },
-                { label: "Contrats en attente", value: `${contrats.filter((c) => c.statut === "Envoyé").length}`, sub: "En attente de signature", tone: T.gold, icon: FileSignature },
+                { label: "Contrats en attente", value: `${contrats.filter((c) => c.statut === "Envoyé").length}`, sub: "En attente de signature", tone: T.accent, icon: FileSignature },
                 { label: "Contrats résiliés", value: `${contrats.filter((c) => c.statut === "Résilié").length}`, sub: "Contrats rompus", tone: T.brick, icon: FileX },
               ]} />
               {contrats.length === 0 && <EmptyState icon={FileSignature} title="Aucun contrat" subtitle="Les contrats qui vous concernent apparaîtront ici." />}
@@ -333,7 +334,7 @@ export function PortalPrestataire({ entrepriseId, userId, entreprise, onLogout }
             <div>
               <KpiBar items={[
                 { label: "Tâches à faire", value: `${taches.filter((t) => !t.parentTaskId && t.statut === "À faire").length}`, sub: "En attente de démarrage", tone: T.slate, icon: ListTodo },
-                { label: "Tâches en cours", value: `${taches.filter((t) => !t.parentTaskId && t.statut === "En cours").length}`, sub: "En progression", tone: T.gold, icon: Clock },
+                { label: "Tâches en cours", value: `${taches.filter((t) => !t.parentTaskId && t.statut === "En cours").length}`, sub: "En progression", tone: T.accent, icon: Clock },
                 { label: "Tâches terminées", value: `${taches.filter((t) => !t.parentTaskId && t.statut === "Terminée").length}`, sub: "Validées", tone: T.teal, icon: CheckCircle2 },
                 { label: "Tâches bloquées", value: `${taches.filter((t) => !t.parentTaskId && t.statut === "Bloquée").length}`, sub: "Attente d'intervention", tone: T.brick, icon: Lock },
               ]} />
@@ -405,7 +406,7 @@ export function PortalPrestataire({ entrepriseId, userId, entreprise, onLogout }
             <div>
               <KpiBar items={[
                 { label: "Fichiers reçus", value: `${fichiers.length}`, sub: "Mis à disposition par l'entreprise", tone: T.ink, icon: FolderOpen },
-                { label: "Projets concernés", value: `${projetsAvecFichiers.length}`, sub: "Projets avec documents", tone: T.gold, icon: FolderKanban },
+                { label: "Projets concernés", value: `${projetsAvecFichiers.length}`, sub: "Projets avec documents", tone: T.accent, icon: FolderKanban },
                 { label: "Dernier ajout", value: fichiers[0] ? new Date(fichiers[0].createdAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" }) : "—", sub: fichiers[0] ? fichiers[0].nom.slice(0, 22) : "Aucun fichier", tone: T.teal, icon: Paperclip },
               ]} />
 
@@ -491,7 +492,7 @@ export function PortalPrestataire({ entrepriseId, userId, entreprise, onLogout }
         <div style={{ position: "fixed", top: 0, right: 0, width: 420, maxWidth: "100%", height: "100vh", background: T.paper, borderLeft: `1px solid ${T.line}`, boxShadow: `-10px 0 30px ${alpha(T.sidebar, 12)}`, zIndex: 100, display: "flex", flexDirection: "column", fontFamily: "'IBM Plex Sans', sans-serif" }}>
           <div style={{ padding: "18px 20px", borderBottom: `1px solid ${T.line}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 16, fontWeight: 600 }}>Détail de la tâche</div>
-            <button onClick={() => { setDrawerOpen(false); setDrawerTask(null); setHistorique([]); }} style={{ background: "none", border: "none", cursor: "pointer", color: T.inkSoft, display: "flex" }}><X size={18} /></button>
+            <Button type="text" size="small" onClick={() => { setDrawerOpen(false); setDrawerTask(null); setHistorique([]); }} icon={<X size={18} />} />
           </div>
           <div style={{ flex: 1, overflowY: "auto", padding: 20 }}>
             <div style={{ marginBottom: 16 }}>
@@ -601,7 +602,7 @@ function FichierPortailList({ fichiers, fichiersParProjet, projetsAvecFichiers, 
       <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 18, flexWrap: "wrap" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, background: T.paper, border: `1px solid ${T.line}`, borderRadius: 10, padding: "0 12px", flex: "1 1 220px", minWidth: 180 }}>
           <Search size={14} style={{ color: T.inkSoft }} />
-          <input placeholder="Rechercher un fichier…" value={q} onChange={(e) => setQ(e.target.value)}
+          <Input placeholder="Rechercher un fichier…" value={q} onChange={(e) => setQ(e.target.value)}
             style={{ border: "none", outline: "none", height: 38, fontSize: 13, flex: 1, background: "transparent", fontFamily: "'IBM Plex Sans', sans-serif", color: T.ink }} />
         </div>
         <Select wrapperStyle={{ width: 190 }} value={categorie} onChange={(e) => setCategorie(e.target.value)}>
@@ -621,7 +622,7 @@ function FichierPortailList({ fichiers, fichiersParProjet, projetsAvecFichiers, 
       {groupes.map(({ projet, liste }) => (
         <div key={projet.id} style={{ marginBottom: 18 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-            <FolderKanban size={14} style={{ color: T.gold }} />
+            <FolderKanban size={14} style={{ color: T.accent }} />
             <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 13.5, fontWeight: 600 }}>{projet.nom}</span>
             <Badge statut={projet.statut} />
             <span style={{ fontSize: 11, color: T.inkSoft, fontFamily: "'IBM Plex Mono', monospace" }}>{liste.length} fichier{liste.length > 1 ? "s" : ""}</span>
@@ -670,7 +671,7 @@ function SousTacheList({ parentId, taches, onAdded, onDeleted, onChangeStatut })
               <Select wrapperStyle={{ width: 130 }} value={st.statut} onChange={(e) => onChangeStatut(st, e.target.value)}>
                 {STATUTS_TACHE.map((s) => <option key={s} value={s}>{s}</option>)}
               </Select>
-              <button onClick={() => onDeleted(st.id)} title="Supprimer" style={{ background: "none", border: "none", cursor: "pointer", color: T.brick, display: "flex", flexShrink: 0 }}><Trash2 size={13} /></button>
+              <Button type="text" size="small" danger onClick={() => onDeleted(st.id)} title="Supprimer" icon={<Trash2 size={13} />} />
             </div>
           ))}
         {taches.filter((t) => t.parentTaskId === parentId).length === 0 && (
@@ -683,8 +684,8 @@ function SousTacheList({ parentId, taches, onAdded, onDeleted, onChangeStatut })
         </button>
       ) : (
         <div style={{ background: T.bg, borderRadius: 10, padding: 12, border: `1px solid ${T.line}` }}>
-            <Field label="Titre de la sous-tâche"><input style={inputStyle} value={titre} onChange={(e) => setTitre(e.target.value)} placeholder="Ex. Livrer la maquette" /></Field>
-            <Field label="Échéance (optionnel)"><input type="date" style={inputStyle} value={echeance} onChange={(e) => setEcheance(e.target.value)} /></Field>
+            <Field label="Titre de la sous-tâche"><Input value={titre} onChange={(e) => setTitre(e.target.value)} placeholder="Ex. Livrer la maquette" /></Field>
+            <Field label="Échéance (optionnel)"><DateInput value={echeance} onChange={(e) => setEcheance(e.target.value)} /></Field>
             <Field label="Statut"><Select value={statut} onChange={(e) => setStatut(e.target.value)}>
                 {STATUTS_TACHE.map((s) => <option key={s} value={s}>{s}</option>)}
               </Select></Field>
@@ -728,7 +729,7 @@ function SetPasswordGate({ email, onDone, onLogout }) {
           <span style={{ width: 6, height: 6, borderRadius: "50%", background: T.gold, display: "inline-block", boxShadow: `0 0 12px ${T.gold}` }} />
         </div>
         <Card style={{ padding: 30, background: T.paper, borderRadius: 16, boxShadow: `0 20px 40px ${alpha(T.sidebar, 35)}` }}>
-          <div style={{ width: 56, height: 56, borderRadius: "50%", background: T.goldSoft, color: T.gold, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px" }}>
+          <div style={{ width: 56, height: 56, borderRadius: "50%", background: T.goldSoft, color: T.accent, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px" }}>
             <KeyRound size={28} />
           </div>
           <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 20, fontWeight: 700, color: T.ink, textAlign: "center", marginBottom: 10 }}>
@@ -739,16 +740,16 @@ function SetPasswordGate({ email, onDone, onLogout }) {
             Pour vos prochaines connexions, choisissez un mot de passe : vous pourrez
             ensuite vous connecter avec votre e-mail et ce mot de passe.
           </p>
-          <p style={{ fontSize: 12, color: T.gold, fontWeight: 600, textAlign: "center", marginBottom: 20 }}>
+          <p style={{ fontSize: 12, color: T.accent, fontWeight: 600, textAlign: "center", marginBottom: 20 }}>
             8 caractères minimum
           </p>
 
           <form onSubmit={submit}>
             <Field label="Mot de passe">
-              <input type="password" style={inputStyle} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" autoFocus />
+              <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" autoFocus />
             </Field>
             <Field label="Confirmez le mot de passe">
-              <input type="password" style={inputStyle} value={confirmation} onChange={(e) => setConfirmation(e.target.value)} placeholder="••••••••" />
+              <Input type="password" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} placeholder="••••••••" />
             </Field>
 
             {error && (
@@ -778,7 +779,7 @@ function TachePortailForm({ data, projets, onSave }) {
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   return (
     <div>
-      <Field label="Titre de la tâche *"><input style={inputStyle} value={form.titre} onChange={set("titre")} placeholder="Ex. Finaliser les maquettes" /></Field>
+      <Field label="Titre de la tâche *"><Input value={form.titre} onChange={set("titre")} placeholder="Ex. Finaliser les maquettes" /></Field>
       {projets.length > 0 && (
         <Field label="Projet concerné">
           <Select value={form.projetId || ""} onChange={set("projetId")}>
@@ -792,9 +793,9 @@ function TachePortailForm({ data, projets, onSave }) {
         </Select>
       </Field>
       <Field label={`Date d'échéance (alerte à J-${SEUIL_ALERTE_JOURS} et en retard)`}>
-        <input type="date" style={inputStyle} value={form.echeance || ""} onChange={set("echeance")} />
+        <DateInput value={form.echeance || ""} onChange={set("echeance")} />
       </Field>
-      <Field label="Description"><textarea style={{ ...inputStyle, height: "auto", minHeight: 80, padding: "10px 12px" }} value={form.description} onChange={set("description")} /></Field>
+      <Field label="Description"><Input.TextArea style={{ height: "auto", minHeight: 80, padding: "10px 12px" }} value={form.description} onChange={set("description")} /></Field>
       <Btn variant="gold" onClick={() => onSave(form)}>Enregistrer</Btn>
     </div>
   );

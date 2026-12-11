@@ -1,8 +1,9 @@
 import React, { useState } from "react";
+import { Checkbox, Input } from "antd";
 import { Plus, Trash2, Send, Building2, User, Calendar, DollarSign, FileText, CheckCircle2, Printer, Download, Sparkles, FolderKanban } from "lucide-react";
-import { T, fmt, inputStyle } from "../lib/theme";
+import { T, fmt } from "../lib/theme";
 import { mkLine, ligneMontant, totals, todayISO } from "../lib/helpers";
-import { Field, Select, Btn } from "./ui";
+import { Field, Select, Btn, DateInput } from "./ui";
 
 export function DocBuilder({ clients, produits, projets = [], entreprise, onSave, docType = "devis", initial, onClose }) {
   const [clientId, setClientId] = useState(initial?.clientId || clients[0]?.id || "");
@@ -69,7 +70,7 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
           display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12
         }}>
           <div>
-            <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: 0.5, color: T.gold, fontWeight: 600 }}>
+            <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: 0.5, color: T.accent, fontWeight: 600 }}>
               {docTitle} N°
             </div>
             <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 18, fontWeight: 700 }}>
@@ -81,14 +82,14 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
             background: "rgba(255,255,255,0.08)", padding: "6px 12px", borderRadius: 20,
             fontSize: 12, border: "1px solid rgba(255,255,255,0.12)"
           }}>
-            <Sparkles size={13} style={{ color: T.gold }} /> Modèle dynamique
+            <Sparkles size={13} style={{ color: T.accent }} /> Modèle dynamique
           </div>
         </div>
 
         {/* Company & Client Selector Card */}
         <div style={{ background: T.paper, border: `1px solid ${T.line}`, borderRadius: 12, padding: 18 }}>
           <div style={{ fontSize: 12, textTransform: "uppercase", fontWeight: 700, color: T.inkSoft, marginBottom: 12, display: "flex", alignItems: "center", gap: 6 }}>
-            <Building2 size={14} style={{ color: T.gold }} /> Informations Client
+            <Building2 size={14} style={{ color: T.accent }} /> Informations Client
           </div>
 
           <Field label="Client Destinataire*">
@@ -139,7 +140,7 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <div style={{ background: T.paper, border: `1px solid ${T.line}`, borderRadius: 12, padding: 14 }}>
             <Field label="Date d'émission">
-              <input type="date" style={inputStyle} value={dateDoc} onChange={(e) => setDateDoc(e.target.value)} />
+              <DateInput value={dateDoc} onChange={(e) => setDateDoc(e.target.value)} />
             </Field>
           </div>
           <div style={{ background: T.paper, border: `1px solid ${T.line}`, borderRadius: 12, padding: 14 }}>
@@ -157,7 +158,7 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
         <div style={{ background: T.paper, border: `1px solid ${T.line}`, borderRadius: 12, padding: 18 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: T.ink, display: "flex", alignItems: "center", gap: 6 }}>
-              <FileText size={15} style={{ color: T.gold }} /> Services & Prestations ({lignes.length})
+              <FileText size={15} style={{ color: T.accent }} /> Services & Prestations ({lignes.length})
             </div>
             <span style={{ fontSize: 11.5, color: T.inkSoft }}>Calcul automatique</span>
           </div>
@@ -201,21 +202,20 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
 
                 {/* Nom personnalisé si libre */}
                 {!l.produitId && (
-                  <input
+                  <Input
                     type="text"
                     placeholder="Intitulé de la prestation / produit"
                     value={l.nom || ""}
                     onChange={(e) => updateLigne(l.id, { nom: e.target.value })}
-                    style={{ ...inputStyle, fontSize: 12.5, marginBottom: 8 }}
+                    style={{ fontSize: 12.5, marginBottom: 8 }}
                   />
                 )}
 
-                <textarea
+                <Input.TextArea
                   placeholder="Description détaillée de la prestation (optionnelle)..."
                   value={l.description || ""}
                   onChange={(e) => updateLigne(l.id, { description: e.target.value })}
-                  style={{
-                    ...inputStyle, height: "auto", minHeight: 44, padding: "8px 10px",
+                  style={{ height: "auto", minHeight: 44, padding: "8px 10px",
                     fontSize: 12, marginBottom: 10, resize: "vertical"
                   }}
                 />
@@ -223,18 +223,18 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
                 <div style={{ display: "grid", gridTemplateColumns: "1.2fr 0.8fr 0.8fr 1.2fr", gap: 8, alignItems: "center" }}>
                   <div>
                     <div style={{ fontSize: 10.5, color: T.inkSoft, marginBottom: 3 }}>Prix HT ({devise})</div>
-                    <input
+                    <Input
                       type="number"
-                      style={{ ...inputStyle, fontSize: 12, fontFamily: "'IBM Plex Mono', monospace" }}
+                      style={{ fontSize: 12, fontFamily: "'IBM Plex Mono', monospace" }}
                       value={l.prixHT}
                       onChange={(e) => updateLigne(l.id, { prixHT: Number(e.target.value) })}
                     />
                   </div>
                   <div>
                     <div style={{ fontSize: 10.5, color: T.inkSoft, marginBottom: 3 }}>Qté</div>
-                    <input
+                    <Input
                       type="number"
-                      style={{ ...inputStyle, fontSize: 12 }}
+                      style={{ fontSize: 12 }}
                       value={l.qty}
                       min={1}
                       onChange={(e) => updateLigne(l.id, { qty: Number(e.target.value) })}
@@ -242,9 +242,9 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
                   </div>
                   <div>
                     <div style={{ fontSize: 10.5, color: T.inkSoft, marginBottom: 3 }}>Remise %</div>
-                    <input
+                    <Input
                       type="number"
-                      style={{ ...inputStyle, fontSize: 12 }}
+                      style={{ fontSize: 12 }}
                       value={l.remise}
                       min={0}
                       max={100}
@@ -272,12 +272,10 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
         {/* Global Discounts & Notes */}
         <div style={{ background: T.paper, border: `1px solid ${T.line}`, borderRadius: 12, padding: 18 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-            <input
-              type="checkbox"
+            <Checkbox
               id="enableRemise"
               checked={enableRemiseGlobale}
               onChange={(e) => setEnableRemiseGlobale(e.target.checked)}
-              style={{ cursor: "pointer", width: 16, height: 16 }}
             />
             <label htmlFor="enableRemise" style={{ fontSize: 13, fontWeight: 600, color: T.ink, cursor: "pointer" }}>
               Appliquer une remise commerciale globale
@@ -287,9 +285,9 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
           {enableRemiseGlobale && (
             <div style={{ marginBottom: 14, paddingLeft: 24 }}>
               <Field label="Pourcentage de remise globale (%)">
-                <input
+                <Input
                   type="number"
-                  style={{ ...inputStyle, maxWidth: 160 }}
+                  style={{ maxWidth: 160 }}
                   value={remiseGlobale}
                   min={0}
                   max={100}
@@ -300,8 +298,8 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
           )}
 
           <Field label="Notes & Conditions de règlement">
-            <textarea
-              style={{ ...inputStyle, height: "auto", minHeight: 60, padding: "8px 10px", fontSize: 12, resize: "vertical" }}
+            <Input.TextArea
+              style={{ height: "auto", minHeight: 60, padding: "8px 10px", fontSize: 12, resize: "vertical" }}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
@@ -332,7 +330,7 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
         {/* Preview Toolbar Header */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: T.ink, display: "flex", alignItems: "center", gap: 6 }}>
-            <Sparkles size={14} style={{ color: T.gold }} /> Aperçu en temps réel
+            <Sparkles size={14} style={{ color: T.accent }} /> Aperçu en temps réel
           </div>
           <div style={{ display: "flex", gap: 6 }}>
             <button
@@ -475,7 +473,7 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
               fontWeight: 700, color: T.ink, borderTop: `2px solid ${T.ink}`, paddingTop: 8, marginTop: 4
             }}>
               <span>Total TTC :</span>
-              <span style={{ fontFamily: "'IBM Plex Mono', monospace", color: T.gold }}>{fmt(t.ttc)} {devise !== "FCFA" ? devise : ""}</span>
+              <span style={{ fontFamily: "'IBM Plex Mono', monospace", color: T.accent }}>{fmt(t.ttc)} {devise !== "FCFA" ? devise : ""}</span>
             </div>
           </div>
 

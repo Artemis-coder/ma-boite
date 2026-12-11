@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { Input, Segmented } from "antd";
 import { Search, Users, User, Building2, Briefcase, CheckCircle2 } from "lucide-react";
 import { T } from "../lib/theme";
 
@@ -70,7 +71,7 @@ export function ConversationList({
           alignItems: "center",
           gap: 8,
         }}>
-          <Users size={22} style={{ color: T.gold }} />
+          <Users size={22} style={{ color: T.accent }} />
           Messages
         </h2>
 
@@ -86,7 +87,7 @@ export function ConversationList({
           marginBottom: 12,
         }}>
           <Search size={16} style={{ color: T.inkSoft, flexShrink: 0 }} />
-          <input
+          <Input
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
@@ -104,50 +105,8 @@ export function ConversationList({
         </div>
 
         {/* Tabs */}
-        <div style={{
-          display: "flex",
-          gap: 6,
-          background: T.bg,
-          padding: 4,
-          borderRadius: 10,
-        }}>
-          <button
-            onClick={() => setActiveTab("conversations")}
-            style={{
-              flex: 1,
-              padding: "8px 12px",
-              borderRadius: 8,
-              border: "none",
-              background: activeTab === "conversations" ? T.paper : "transparent",
-              color: activeTab === "conversations" ? T.ink : T.inkSoft,
-              fontWeight: activeTab === "conversations" ? 600 : 400,
-              fontSize: 13,
-              cursor: "pointer",
-              boxShadow: activeTab === "conversations" ? `0 1px 3px ${alpha(T.sidebar, 8)}` : "none",
-              transition: "all 0.2s",
-            }}
-          >
-            Conversations
-          </button>
-          <button
-            onClick={() => setActiveTab("contacts")}
-            style={{
-              flex: 1,
-              padding: "8px 12px",
-              borderRadius: 8,
-              border: "none",
-              background: activeTab === "contacts" ? T.paper : "transparent",
-              color: activeTab === "contacts" ? T.ink : T.inkSoft,
-              fontWeight: activeTab === "contacts" ? 600 : 400,
-              fontSize: 13,
-              cursor: "pointer",
-              boxShadow: activeTab === "contacts" ? `0 1px 3px ${alpha(T.sidebar, 8)}` : "none",
-              transition: "all 0.2s",
-            }}
-          >
-            Contacts
-          </button>
-        </div>
+        <Segmented block value={activeTab} onChange={setActiveTab}
+          options={[{ value: "conversations", label: "Conversations" }, { value: "contacts", label: "Contacts" }]} />
       </div>
 
       {/* List */}

@@ -50,7 +50,7 @@ export function DashboardEmploye({ devis, factures, clients, setView }) {
 
   const kpis = [
     { label: "Mes Devis", value: `${mesDevis}`, sub: "Devis rédigés par vous", tone: T.slate, icon: FileText, onClick: () => setView("devis") },
-    { label: "Mes Devis en Attente", value: `${devisEnAttente}`, sub: "En cours de validation", tone: T.gold, icon: Clock, onClick: () => setView("devis") },
+    { label: "Mes Devis en Attente", value: `${devisEnAttente}`, sub: "En cours de validation", tone: T.accent, icon: Clock, onClick: () => setView("devis") },
     { label: "Mes Factures", value: `${mesFactures}`, sub: "Factures créées par vous", tone: T.teal, icon: Receipt, onClick: () => setView("factures") },
   ];
 
@@ -140,7 +140,7 @@ export function DashboardEmploye({ devis, factures, clients, setView }) {
 
 const STATUS_COLORS = {
   Brouillon: "#5C6B8A",
-  Envoyée: "#C98A2B",
+  Envoyée: "#1E45FB",
   Payée: "#1F7A63",
   "Partiellement payée": "#4CBE97",
   "En retard": "#AE3B45",

@@ -23,7 +23,7 @@ export function IconeFichier({ mimeType, size = 15, style }) {
 export function CategorieBadge({ categorie }) {
   return (
     <span style={{
-      background: T.goldSoft, color: T.gold, fontFamily: "'IBM Plex Mono', monospace",
+      background: T.goldSoft, color: T.accent, fontFamily: "'IBM Plex Mono', monospace",
       fontSize: 10.5, letterSpacing: 0.4, textTransform: "uppercase", padding: "3px 8px",
       borderRadius: 20, border: `1px solid ${T.gold}33`, whiteSpace: "nowrap", fontWeight: 600,
     }}>{categorie || "Autre"}</span>

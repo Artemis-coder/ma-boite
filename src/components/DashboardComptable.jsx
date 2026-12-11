@@ -37,10 +37,10 @@ export function DashboardComptable({ devis, factures, clients, setView }) {
 
   const kpis = [
     { label: "Montant Total Encaissé", value: fmt(montantEncaisse), sub: "Paiements partiels inclus", tone: T.teal, icon: DollarSign },
-    { label: "Paiements Partiels", value: fmt(paiementsPartiels), sub: "Règlements partiels perçus", tone: T.gold, icon: PieChart },
+    { label: "Paiements Partiels", value: fmt(paiementsPartiels), sub: "Règlements partiels perçus", tone: T.accent, icon: PieChart },
     { label: "Devis en Attente", value: `${devisEnAttente.length}`, sub: "En attente de confirmation", tone: T.slate, icon: FileText, onClick: () => setView("devis") },
     { label: "Devis Acceptés", value: `${devisAcceptes}`, sub: "Transformables en factures", tone: T.teal, icon: CheckCircle2, onClick: () => setView("devis") },
-    { label: "Factures Impayées", value: `${impayees.length}`, sub: "Règlements non finalisés", tone: T.gold, icon: Receipt, onClick: () => setView("factures") },
+    { label: "Factures Impayées", value: `${impayees.length}`, sub: "Règlements non finalisés", tone: T.accent, icon: Receipt, onClick: () => setView("factures") },
     { label: "Factures en Retard", value: `${enRetard}`, sub: "Rappels à effectuer", tone: T.brick, icon: AlertTriangle, onClick: () => setView("factures") },
   ];
 
