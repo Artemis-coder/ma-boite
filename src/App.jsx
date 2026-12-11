@@ -36,7 +36,7 @@ import { Prestataires } from "./components/Prestataires";
 import { PortalPrestataire } from "./components/PortalPrestataire";
 import { Messages } from "./components/Messages";
 import { genererDocumentPDF } from "./lib/documentPdf";
-import { Toast, LoadingState } from "./components/ui";
+import { Toast, LoadingState, PageSkeleton } from "./components/ui";
 import { Analytics } from "@vercel/analytics/react";
 
 const FONT_LINKS = "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap";
@@ -56,6 +56,7 @@ const GLOBAL_STYLE = `
   @keyframes facturo-spin { to { transform: rotate(360deg); } }
   @keyframes fadeInUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
   button, a { transition: opacity .15s, transform .1s, box-shadow .15s; }
+  .todo-row:hover { background: ${T.hover}; }
   .kpi-card { transition: box-shadow .15s, transform .15s; }
   .kpi-card:hover { box-shadow: 0 4px 14px ${alpha(T.ink, 8)}; transform: translateY(-1px); }
   .ant-menu-dark .ant-menu-submenu-selected > .ant-menu-submenu-title { color: #fff !important; }
@@ -136,6 +137,7 @@ export default function App() {
   const [pendingCount, setPendingCount] = useState(queueLength());
   const [toast, setToast] = useState("");
   const [createRequest, setCreateRequest] = useState(null);
+  const [focus, setFocus] = useState(null); // { view, id, ts } : ouvrir un élément précis (recherche globale)
   const notify = (msg) => { setToast(msg); setPendingCount(queueLength()); setTimeout(() => setToast(""), 2200); };
   const requestCreate = (kind) => {
     setView(kind === "client" ? "clients" : kind === "devis" ? "devis" : "factures");
@@ -227,25 +229,35 @@ export default function App() {
   const canManageProjets = ["administrateur", "comptable", "commercial", "super_admin"].includes(role);
   const canManageFinance = ["administrateur", "comptable", "super_admin"].includes(role);
 
+  const cliName = (id) => { const c = clients.find((x) => x.id === id); return c ? (c.societe || c.nom) : ""; };
+  const searchItems = !dataReady ? [] : [
+    ...(canManageClients ? clients.map((c) => ({ key: "c-" + c.id, type: "Client", label: c.nom || c.societe || "Sans nom", sub: [c.societe, c.email, c.ville].filter(Boolean).join(" · "), view: "clients", id: c.id })) : []),
+    ...devis.map((d) => ({ key: "d-" + (d.uuid || d.id), type: "Devis", label: d.id, sub: [cliName(d.clientId), d.statut].filter(Boolean).join(" · "), view: "devis", id: d.uuid || d.id })),
+    ...(role !== "commercial" ? factures.map((f) => ({ key: "f-" + (f.uuid || f.id), type: "Facture", label: f.id, sub: [cliName(f.clientId), f.statut].filter(Boolean).join(" · "), view: "factures", id: f.uuid || f.id })) : []),
+    ...(canManageProjets ? projets.map((p) => ({ key: "p-" + p.id, type: "Projet", label: p.nom, sub: [cliName(p.clientId), p.statut].filter(Boolean).join(" · "), view: "projets", id: p.id })) : []),
+    ...(canManageProduits ? produits.map((p) => ({ key: "pr-" + p.id, type: "Produit", label: p.nom, sub: p.categorie || "", view: "produits", id: p.id })) : []),
+  ];
+  const onSearchSelect = (it) => { setView(it.view); setFocus({ view: it.view, id: it.id, ts: Date.now() }); };
+
   return (
     <>
       <GlobalStyles />
       <UnreadMessagesProvider>
         <Shell view={view} setView={setView} onLogout={signOut} entreprise={entreprise} role={role}
           amountsHidden={amountsHidden} onToggleAmounts={toggleAmounts} userId={userId} profile={profile}
-          onQuickCreate={requestCreate}>
+          onQuickCreate={requestCreate} searchItems={searchItems} onSearchSelect={onSearchSelect}>
           {!dataReady ? (
-            <LoadingState label="Chargement des données…" />
+            <PageSkeleton />
           ) : (
             <>
-              {view === "dashboard" && <Dashboard role={role} factures={factures} devis={devis} clients={clients} projets={projets} setView={setView} />}
+              {view === "dashboard" && <Dashboard role={role} profile={profile} factures={factures} devis={devis} clients={clients} projets={projets} setView={setView} onQuickCreate={requestCreate} onOpen={(t) => onSearchSelect({ view: t.view, id: t.id })} />}
               {view === "finance" && canManageFinance && (
                 <Finance paiements={paiements} depenses={depenses} clients={clients}
                   saveDepense={saveDepense} deleteDepense={deleteDepense} userId={userId}
                   notify={notify} canManage={canManageFinance} canDelete={isAdmin} />
               )}
               {view === "projets" && (
-                <Projets projets={projets} clients={clients} devis={devis} factures={factures}
+                <Projets focus={focus} projets={projets} clients={clients} devis={devis} factures={factures}
                   prestataires={prestataires} liensPrestataires={liensPrestataires} taches={taches}
                   fichiersProjets={fichiersProjets}
                   affecterPrestataire={affecterPrestataire} detacherPrestataire={detacherPrestataire}
@@ -263,16 +275,16 @@ export default function App() {
                  onSaveTache={saveTache} onDeleteTache={deleteTache} inviterPrestataire={inviterPrestataire} renvoyerInvitationPrestataire={renvoyerInvitationPrestataire}
                  notify={notify} canManage={canManageProjets} canDelete={isAdmin} />
              )}
-            {view === "clients" && <Clients clients={clients} onSaveClient={saveClient} devis={devis} factures={factures} projets={projets} notify={notify} canEdit={canManageClients} createRequest={createRequest} onCreateHandled={() => setCreateRequest(null)} />}
+            {view === "clients" && <Clients focus={focus} clients={clients} onSaveClient={saveClient} devis={devis} factures={factures} projets={projets} notify={notify} canEdit={canManageClients} createRequest={createRequest} onCreateHandled={() => setCreateRequest(null)} />}
             {view === "produits" && <Produits produits={produits} onSaveProduit={saveProduit} notify={notify} canEdit={canManageProduits} />}
             {view === "devis" && (
-              <Devis devis={devis} clients={clients} produits={produits} projets={projets} entreprise={entreprise}
+              <Devis focus={focus} devis={devis} clients={clients} produits={produits} projets={projets} entreprise={entreprise}
                 createDevis={createDevis} updateDevis={updateDevis} marquerTransforme={marquerTransforme}
                 creerDepuisDevis={creerDepuisDevis} lierProjet={lierProjetDevis} notify={notify} onPrint={requestPrint} canCreate={canCreateDevis}
                 createRequest={createRequest} onCreateHandled={() => setCreateRequest(null)} />
             )}
             {view === "factures" && (
-              <Factures factures={factures} clients={clients} produits={produits} projets={projets} paiements={paiements} entreprise={entreprise}
+              <Factures focus={focus} factures={factures} clients={clients} produits={produits} projets={projets} paiements={paiements} entreprise={entreprise}
                 createFacture={createFacture} enregistrerPaiement={enregistrerPaiement} marquerProjetTermine={marquerProjetTermine}
                 lierProjet={lierProjetFacture} deleteFacture={deleteFacture}
                 notify={notify} onPrint={requestPrint} canManage={canManageFactures} canDelete={isAdmin}

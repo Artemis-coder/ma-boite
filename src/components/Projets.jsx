@@ -1,5 +1,5 @@
-import React, { useRef, useState } from "react";
-import { Button, Input } from "antd";
+import React, { useEffect, useRef, useState } from "react";
+import { Button, Input, Progress, Segmented } from "antd";
 import { Plus, Pencil, FolderKanban, Link2, X, Trash2, Clock, CheckCircle2, AlertCircle, DollarSign, CalendarClock, ListTodo, Paperclip, Download, Upload } from "lucide-react";
 import { T, fmt } from "../lib/theme";
 import { td } from "../lib/tableStyles";
@@ -7,7 +7,7 @@ import { totals, montantEncaisseTotal, alerteTache, SEUIL_ALERTE_JOURS } from ".
 import { formatTaille, telechargerFichier } from "../lib/fichierUtils";
 import { FICHIER_CATEGORIES } from "../lib/useFichiersProjets";
 import { IconeFichier, CategorieBadge, FichierApercu } from "./FichierApercu";
-import { TableShell, Btn, Modal, Field, Select, Badge, Card, EmptyState, KpiBar, DateInput } from "./ui";
+import { TableShell, Btn, Modal, Field, Select, Badge, Card, EmptyState, KpiBar, DateInput, PageHeader, DetailDrawer } from "./ui";
 
 const formatHorodatage = (iso) => (iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—");
 
@@ -28,8 +28,9 @@ function TacheAlerteBadge({ tache }) {
   );
 }
 
-export function Projets({ projets, clients, devis, factures, prestataires = [], liensPrestataires = [], taches = [], fichiersProjets = [], affecterPrestataire, detacherPrestataire, saveTache, deleteTache, saveProjet, changerStatut, deleteProjet, lierDevis, lierFacture, uploadFichier, supprimerFichier, notify, canManage = true, canDelete = false }) {
+export function Projets({ focus, projets, clients, devis, factures, prestataires = [], liensPrestataires = [], taches = [], fichiersProjets = [], affecterPrestataire, detacherPrestataire, saveTache, deleteTache, saveProjet, changerStatut, deleteProjet, lierDevis, lierFacture, uploadFichier, supprimerFichier, notify, canManage = true, canDelete = false }) {
   const [q, setQ] = useState("");
+  const [filtre, setFiltre] = useState("Tous");
   const [editing, setEditing] = useState(null);
   const [detail, setDetail] = useState(null);
   const [deleting, setDeleting] = useState(null);
@@ -45,7 +46,15 @@ export function Projets({ projets, clients, devis, factures, prestataires = [], 
   const tachesDuProjet = (projetId) => taches.filter((t) => t.projetId === projetId);
   const fichiersDe = (projetId) => fichiersProjets.filter((f) => f.projetId === projetId);
 
-  const list = projets.filter((p) => (p.nom + (cli(p.clientId)?.societe || "")).toLowerCase().includes(q.toLowerCase()));
+  const list = projets
+    .filter((p) => (p.nom + (cli(p.clientId)?.societe || "")).toLowerCase().includes(q.toLowerCase()))
+    .filter((p) => filtre === "Tous" || p.statut === filtre);
+  const avancementDe = (projetId) => { const t = tachesDuProjet(projetId); return t.length ? Math.round((t.filter((x) => x.statut === "Terminée").length / t.length) * 100) : null; };
+  useEffect(() => {
+    if (focus?.view === "projets") { const p = projets.find((x) => x.id === focus.id); if (p) setDetail(p); }
+  }, [focus]);
+  // garde la fiche ouverte synchronisée avec les données rechargées
+  const detailCourant = detail ? (projets.find((p) => p.id === detail.id) ? { ...projets.find((p) => p.id === detail.id), statut: detail.statut } : detail) : null;
 
   const totalProjets = projets.length;
   const enCoursCount = projets.filter((p) => p.statut === "En cours").length;
@@ -54,12 +63,32 @@ export function Projets({ projets, clients, devis, factures, prestataires = [], 
   const totalEncaisseProjets = projets.reduce((sum, p) => sum + montantEncaisseDe(p.id), 0);
 
   const kpis = [
-    { label: "Total Projets", value: `${totalProjets}`, sub: "Dossiers enregistrés", tone: T.ink, icon: FolderKanban },
-    { label: "Projets En Cours", value: `${enCoursCount}`, sub: "Production / exécution", tone: T.accent, icon: Clock },
-    { label: "Projets Terminés", value: `${terminesCount}`, sub: "Livrés & clôturés", tone: T.teal, icon: CheckCircle2 },
-    { label: "En Attente / Annulés", value: `${enAttenteCount}`, sub: "Stand-by ou annulés", tone: T.brick, icon: AlertCircle },
+    { label: "Total Projets", value: `${totalProjets}`, sub: "Dossiers enregistrés", tone: T.ink, icon: FolderKanban, onClick: () => setFiltre("Tous"), active: filtre === "Tous" },
+    { label: "Projets En Cours", value: `${enCoursCount}`, sub: "Production / exécution", tone: T.accent, icon: Clock, onClick: () => setFiltre("En cours"), active: filtre === "En cours" },
+    { label: "Projets Terminés", value: `${terminesCount}`, sub: "Livrés & clôturés", tone: T.teal, icon: CheckCircle2, onClick: () => setFiltre("Terminé"), active: filtre === "Terminé" },
+    { label: "En Attente / Annulés", value: `${enAttenteCount}`, sub: "Stand-by ou annulés", tone: T.brick, icon: AlertCircle, onClick: () => setFiltre("Annulé"), active: filtre === "Annulé" },
     { label: "Encaissements Projets", value: fmt(totalEncaisseProjets), sub: "Total réglé sur factures liées", tone: T.slate, icon: DollarSign },
   ];
+
+  const renderCard = (p) => {
+    const av = avancementDe(p.id);
+    return (
+      <div onClick={() => setDetail(p)} style={{ padding: "14px 14px 12px", cursor: "pointer", background: T.paper, borderBottom: `1px solid ${T.line}`, display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontWeight: 600, fontSize: 13.5 }}>{p.nom}</div>
+            <div style={{ fontSize: 12, color: T.inkSoft, marginTop: 2 }}>{cli(p.clientId)?.societe || "Sans client"}</div>
+          </div>
+          <Badge statut={p.statut} />
+        </div>
+        {av != null && <Progress percent={av} size="small" strokeColor={av === 100 ? T.teal : T.secondary} style={{ margin: 0 }} />}
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: T.inkSoft }}>
+          <span>{devisDe(p.id).length} devis · {facturesDe(p.id).length} fact. · {prestatairesDe(p.id).length} prest.</span>
+          <span style={{ fontFamily: "'IBM Plex Mono', monospace", color: T.ink, fontWeight: 600 }}>{fmt(montantEncaisseDe(p.id))}</span>
+        </div>
+      </div>
+    );
+  };
 
   const save = async (form) => {
     const { error } = await saveProjet(form);
@@ -92,32 +121,47 @@ export function Projets({ projets, clients, devis, factures, prestataires = [], 
 
   return (
     <div>
+      <PageHeader
+        title="Projets"
+        subtitle="Regroupez devis, factures, prestataires et fichiers autour de chaque réalisation."
+        actions={canManage && <Btn icon={Plus} onClick={() => setEditing({ nom: "", description: "", clientId: "" })}>Nouveau projet</Btn>}
+      />
       <KpiBar items={kpis} />
-      <TableShell headers={["Nom", "Client", "Statut", "Devis liés", "Factures liées", "Prestataires", "Fichiers", "Encaissé", ""]} onSearch={setQ}
+      <TableShell headers={["Projet", "Statut", "Avancement", "Documents", "Équipe", "Encaissé", ""]} onSearch={setQ}
         searchPlaceholder="Rechercher un projet…"
-        action={canManage && <Btn icon={Plus} onClick={() => setEditing({ nom: "", description: "", clientId: "" })}>Nouveau projet</Btn>}>
+        count={list.length}
+        filters={<Segmented value={filtre} onChange={setFiltre} options={["Tous", ...STATUTS].map((s) => ({ value: s, label: s }))} />}
+        items={list} renderCard={renderCard}
+        mobileEmpty={<EmptyState icon={FolderKanban} title="Aucun projet" subtitle="Regroupez vos devis et factures par projet pour un meilleur suivi." />}>
         {list.length === 0 && (
-          <tr><td colSpan={9}><EmptyState icon={FolderKanban} title="Aucun projet" subtitle="Regroupez vos devis et factures par projet pour un meilleur suivi." /></td></tr>
+          <tr><td colSpan={7}><EmptyState icon={FolderKanban} title={q || filtre !== "Tous" ? "Aucun résultat" : "Aucun projet"} subtitle={q || filtre !== "Tous" ? "Modifiez la recherche ou le filtre." : "Regroupez vos devis et factures par projet pour un meilleur suivi."} action={canManage && !q && filtre === "Tous" && <Btn icon={Plus} onClick={() => setEditing({ nom: "", description: "", clientId: "" })}>Créer un projet</Btn>} /></td></tr>
         )}
-        {list.map((p) => (
-          <tr key={p.id}>
-            <td style={{ ...td, fontWeight: 600 }}>
-              <a style={{ color: T.ink, cursor: "pointer" }} onClick={() => setDetail(p)}>{p.nom}</a>
-            </td>
-            <td style={td}>{cli(p.clientId)?.societe || "—"}</td>
-            <td style={td}>
-              <span style={{ fontSize: 11, fontFamily: "'IBM Plex Mono', monospace", textTransform: "uppercase", letterSpacing: 0.4, color: STATUT_TONE[p.statut] }}>{p.statut}</span>
-            </td>
-            <td style={{ ...td, fontFamily: "'IBM Plex Mono', monospace" }}>{devisDe(p.id).length}</td>
-            <td style={{ ...td, fontFamily: "'IBM Plex Mono', monospace" }}>{facturesDe(p.id).length}</td>
-            <td style={{ ...td, fontFamily: "'IBM Plex Mono', monospace" }}>{prestatairesDe(p.id).length}</td>
-            <td style={{ ...td, fontFamily: "'IBM Plex Mono', monospace" }}>{fichiersDe(p.id).length}</td>
-            <td style={{ ...td, fontFamily: "'IBM Plex Mono', monospace" }}>{fmt(montantEncaisseDe(p.id))}</td>
-            <td style={{ ...td, textAlign: "right" }}>
-              <Btn variant="ghost" small onClick={() => setDetail(p)}>Voir</Btn>
-            </td>
-          </tr>
-        ))}
+        {list.map((p) => {
+          const av = avancementDe(p.id);
+          return (
+            <tr key={p.id} onClick={() => setDetail(p)}>
+              <td style={td}>
+                <div style={{ fontWeight: 600, color: T.ink }}>{p.nom}</div>
+                <div style={{ fontSize: 12, color: T.inkSoft }}>{cli(p.clientId)?.societe || "Sans client"}</div>
+              </td>
+              <td style={td}><Badge statut={p.statut} /></td>
+              <td style={{ ...td, minWidth: 130 }}>
+                {av == null ? <span style={{ fontSize: 12, color: T.inkSoft }}>Aucune tâche</span> : (
+                  <>
+                    <Progress percent={av} size="small" showInfo={false} strokeColor={av === 100 ? T.teal : T.secondary} style={{ margin: 0 }} />
+                    <div style={{ fontSize: 11.5, color: T.inkSoft }}>{av} % des tâches</div>
+                  </>
+                )}
+              </td>
+              <td style={{ ...td, fontSize: 12.5 }}>{devisDe(p.id).length} devis · {facturesDe(p.id).length} fact.{fichiersDe(p.id).length > 0 && <div style={{ fontSize: 11.5, color: T.inkSoft }}>{fichiersDe(p.id).length} fichier{fichiersDe(p.id).length > 1 ? "s" : ""}</div>}</td>
+              <td style={{ ...td, fontSize: 12.5 }}>{prestatairesDe(p.id).length ? `${prestatairesDe(p.id).length} prestataire${prestatairesDe(p.id).length > 1 ? "s" : ""}` : <span style={{ color: T.inkSoft }}>—</span>}</td>
+              <td style={{ ...td, fontFamily: "'IBM Plex Mono', monospace", fontWeight: 600, textAlign: "right" }}>{fmt(montantEncaisseDe(p.id))}</td>
+              <td style={{ ...td, textAlign: "right" }}>
+                {canManage && <Btn variant="ghost" small icon={Pencil} onClick={(e) => { e?.stopPropagation?.(); setEditing(p); }}>Modifier</Btn>}
+              </td>
+            </tr>
+          );
+        })}
       </TableShell>
 
       {editing && (
@@ -126,45 +170,73 @@ export function Projets({ projets, clients, devis, factures, prestataires = [], 
         </Modal>
       )}
 
-      {detail && (
-        <Modal title={detail.nom} onClose={() => setDetail(null)} wide>
-          <ProjetDetail
-            projet={detail} client={cli(detail.clientId)}
-            devisLies={devisDe(detail.id)} facturesLiees={facturesDe(detail.id)}
-            montantEncaisse={montantEncaisseDe(detail.id)}
-            devisDisponibles={devis.filter((d) => d.projetId !== detail.id)}
-            facturesDisponibles={factures.filter((f) => f.projetId !== detail.id)}
+      {detailCourant && (() => {
+        const pr = detailCourant;
+        const fl = facturesDe(pr.id);
+        const factureTotal = fl.reduce((s, f) => s + totals(f.lignes).ttc, 0);
+        const av = avancementDe(pr.id);
+        const section = (key) => <ProjetDetail section={key}
+            projet={detailCourant} client={cli(detailCourant.clientId)}
+            devisLies={devisDe(detailCourant.id)} facturesLiees={facturesDe(detailCourant.id)}
+            montantEncaisse={montantEncaisseDe(detailCourant.id)}
+            devisDisponibles={devis.filter((d) => d.projetId !== detailCourant.id)}
+            facturesDisponibles={factures.filter((f) => f.projetId !== detailCourant.id)}
             clients={clients}
-            prestatairesLies={prestatairesDe(detail.id)}
-            prestatairesDisponibles={prestataires.filter((pr) => !prestatairesDe(detail.id).some((l) => l.prestataireId === pr.id))}
+            prestatairesLies={prestatairesDe(detailCourant.id)}
+            prestatairesDisponibles={prestataires.filter((pr) => !prestatairesDe(detailCourant.id).some((l) => l.prestataireId === pr.id))}
             prestataireDe={(id) => prestataires.find((p) => p.id === id)}
-            taches={tachesDuProjet(detail.id)}
-            fichiers={fichiersDe(detail.id)}
+            taches={tachesDuProjet(detailCourant.id)}
+            fichiers={fichiersDe(detailCourant.id)}
             canManage={canManage} canDelete={canDelete}
             onFichierApercu={setFichierEnPreview}
             onTelechargerFichier={telechargerFichierHandler}
             onSupprimerFichier={supprimerFichierHandler}
             onUploaderFichier={async (file, categorie) => {
-              const { error, fichier } = await uploadFichier({ projetId: detail.id, file, categorie });
+              const { error, fichier } = await uploadFichier({ projetId: detailCourant.id, file, categorie });
               notify(error ? "Échec de l'envoi : " + error.message : `« ${fichier.nom} » mis à disposition des prestataires`);
               return { error };
             }}
-            onChangerStatut={(s) => changer(detail.id, s)}
+            onChangerStatut={(s) => changer(detailCourant.id, s)}
             onModifier={() => { setEditing(detail); setDetail(null); }}
             onSupprimer={() => setDeleting(detail)}
-            onLierDevis={async (d) => { await lierDevis(d, detail.id); notify("Devis rattaché au projet"); }}
+            onLierDevis={async (d) => { await lierDevis(d, detailCourant.id); notify("Devis rattaché au projet"); }}
             onDetacherDevis={async (d) => { await lierDevis(d, null); notify("Devis détaché du projet"); }}
-            onLierFacture={async (f) => { await lierFacture(f, detail.id); notify("Facture rattachée au projet"); }}
+            onLierFacture={async (f) => { await lierFacture(f, detailCourant.id); notify("Facture rattachée au projet"); }}
             onDetacherFacture={async (f) => { await lierFacture(f, null); notify("Facture détachée du projet"); }}
-            onAffecterPrestataire={async (prestataireId, mission) => { const res = await affecterPrestataire({ projetId: detail.id, prestataireId, mission }); notify(res.error ? "Échec : " + res.error.message : "Prestataire affecté au projet"); return res; }}
+            onAffecterPrestataire={async (prestataireId, mission) => { const res = await affecterPrestataire({ projetId: detailCourant.id, prestataireId, mission }); notify(res.error ? "Échec : " + res.error.message : "Prestataire affecté au projet"); return res; }}
             onDetacherPrestataire={async (linkId) => { const { error } = await detacherPrestataire(linkId); notify(error ? "Échec : " + error.message : "Prestataire détaché du projet"); }}
-            onAjouterTache={() => setEditingTache({ projetId: detail.id, prestataireId: prestatairesDe(detail.id)[0]?.prestataireId || "", titre: "", description: "", statut: "À faire", echeance: "" })}
+            onAjouterTache={() => setEditingTache({ projetId: detailCourant.id, prestataireId: prestatairesDe(detailCourant.id)[0]?.prestataireId || "", titre: "", description: "", statut: "À faire", echeance: "" })}
             onModifierTache={(t) => setEditingTache({ ...t })}
             onSupprimerTache={async (t) => { const { error } = await deleteTache(t.id); notify(error ? "Suppression refusée : " + error.message : "Tâche supprimée"); }}
             onChangerStatutTache={async (t, statut) => { const { error } = await saveTache({ ...t, statut }); notify(error ? "Échec : " + error.message : "Statut de la tâche mis à jour"); }}
+          />;
+        return (
+          <DetailDrawer
+            onClose={() => setDetail(null)}
+            width={760}
+            title={pr.nom}
+            subtitle={cli(pr.clientId) ? `${cli(pr.clientId).societe || ""}${cli(pr.clientId).nom ? " · " + cli(pr.clientId).nom : ""}` : "Sans client"}
+            avatar={<FolderKanban size={22} />}
+            tags={<Badge statut={pr.statut} />}
+            actions={<>
+              {canManage && <Btn small variant="ghost" icon={Pencil} onClick={() => { setEditing(pr); setDetail(null); }}>Modifier</Btn>}
+              {canDelete && <Btn small variant="danger" icon={Trash2} onClick={() => setDeleting(pr)}>Supprimer</Btn>}
+            </>}
+            stats={[
+              { label: "Facturé", value: fmt(factureTotal) },
+              { label: "Encaissé", value: fmt(montantEncaisseDe(pr.id)), tone: T.teal },
+              { label: "Avancement", value: av == null ? "—" : `${av} %` },
+              { label: "Prestataires", value: String(prestatairesDe(pr.id).length) },
+            ]}
+            tabs={[
+              { key: "apercu", label: "Aperçu", children: section("apercu") },
+              { key: "equipe", label: "Équipe & tâches", count: tachesDuProjet(pr.id).length, children: section("equipe") },
+              { key: "fichiers", label: "Fichiers", count: fichiersDe(pr.id).length, children: section("fichiers") },
+              { key: "docs", label: "Devis & factures", count: devisDe(pr.id).length + fl.length, children: section("documents") },
+            ]}
           />
-        </Modal>
-      )}
+        );
+      })()}
 
       {fichierEnPreview && (
         <FichierApercu fichier={fichierEnPreview} onClose={() => setFichierEnPreview(null)} notify={notify} />
@@ -218,6 +290,7 @@ function ProjetForm({ data, clients, onSave }) {
 }
 
 function ProjetDetail({
+  section = "all",
   projet, client, devisLies, facturesLiees, montantEncaisse,
   devisDisponibles, facturesDisponibles, clients,
   prestatairesLies, prestatairesDisponibles, prestataireDe,
@@ -238,16 +311,19 @@ function ProjetDetail({
   const toutesFacturesPayees = facturesLiees.length > 0 && facturesLiees.every((f) => f.statut === "Payée");
   const nbTerminees = taches.filter((t) => t.statut === "Terminée").length;
   const avancement = taches.length > 0 ? Math.round((nbTerminees / taches.length) * 100) : 0;
+  const show = (k) => section === "all" || section === k;
 
   return (
     <div>
+      {show("apercu") && <>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 18 }}>
         <div>
-          {client && <div style={{ fontSize: 12.5, color: T.inkSoft }}>{client.societe} · {client.nom}</div>}
+          {client && section === "all" && <div style={{ fontSize: 12.5, color: T.inkSoft }}>{client.societe} · {client.nom}</div>}
           {projet.description && <p style={{ fontSize: 13, color: T.inkSoft, marginTop: 6 }}>{projet.description}</p>}
         </div>
-        {canManage && <Btn variant="ghost" small icon={Pencil} onClick={onModifier}>Modifier</Btn>}
+        {canManage && section === "all" && <Btn variant="ghost" small icon={Pencil} onClick={onModifier}>Modifier</Btn>}
       </div>
+      {!projet.description && section !== "all" && <p style={{ fontSize: 13, color: T.inkSoft, marginTop: -10 }}>Aucune description.</p>}
 
       <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 18, flexWrap: "wrap" }}>
         <div style={{ fontSize: 12, color: T.inkSoft, fontWeight: 600 }}>Statut</div>
@@ -263,11 +339,23 @@ function ProjetDetail({
         )}
       </div>
 
-      <Card style={{ padding: "14px 16px", marginBottom: 20 }}>
+      {section === "all" && <Card style={{ padding: "14px 16px", marginBottom: 20 }}>
         <div style={{ fontSize: 11.5, color: T.inkSoft, fontWeight: 600, marginBottom: 6 }}>Montant encaissé sur ce projet</div>
         <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 20, color: T.teal, fontWeight: 600 }}>{fmt(montantEncaisse)}</div>
-      </Card>
+      </Card>}
 
+      {taches.length > 0 && (
+        <Card style={{ padding: "12px 16px", marginTop: 0, marginBottom: 8 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ fontSize: 11.5, color: T.inkSoft, fontWeight: 600 }}>Avancement des tâches</div>
+            <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 14, fontWeight: 600, color: avancement === 100 ? T.teal : T.ink }}>{nbTerminees}/{taches.length} ({avancement}%)</div>
+          </div>
+          <Progress percent={avancement} showInfo={false} strokeColor={avancement === 100 ? T.teal : T.secondary} style={{ margin: "6px 0 0" }} />
+        </Card>
+      )}
+      </>}
+
+      {show("equipe") && <>
       {/* Prestataires */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
         <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 13.5 }}>Prestataires ({prestatairesLies.length})</div>
@@ -341,20 +429,11 @@ function ProjetDetail({
         );
       })}
 
-      {taches.length > 0 && (
-        <Card style={{ padding: "12px 16px", marginTop: 16, marginBottom: 8 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <div style={{ fontSize: 11.5, color: T.inkSoft, fontWeight: 600 }}>Avancement des tâches</div>
-            <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 14, fontWeight: 600, color: avancement === 100 ? T.teal : T.ink }}>{nbTerminees}/{taches.length} ({avancement}%)</div>
-          </div>
-          <div style={{ height: 7, background: T.bg, borderRadius: 4, marginTop: 8, overflow: "hidden" }}>
-            <div style={{ height: "100%", width: `${avancement}%`, background: avancement === 100 ? T.teal : T.gold, transition: "width .3s ease" }} />
-          </div>
-        </Card>
-      )}
+      </>}
 
+      {show("fichiers") && <>
       {/* Fichiers mis à disposition des prestataires */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "20px 0 8px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: section === "all" ? "20px 0 8px" : "0 0 8px" }}>
         <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 13.5 }}><Paperclip size={13} style={{ verticalAlign: "-2px", marginRight: 6 }} />Fichiers du projet ({fichiers.length})</div>
         {canManage && <Btn variant="ghost" small icon={Upload} onClick={() => setAjoutFichierOuvert(!ajoutFichierOuvert)}>Joindre un fichier</Btn>}
       </div>
@@ -380,6 +459,9 @@ function ProjetDetail({
         </div>
       ))}
 
+      </>}
+
+      {show("documents") && <>
       {/* Devis liés */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
         <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 13.5 }}>Devis liés</div>
@@ -426,7 +508,9 @@ function ProjetDetail({
         </div>
       ))}
 
-      {canDelete && (
+      </>}
+
+      {canDelete && section === "all" && (
         <div style={{ marginTop: 28, paddingTop: 20, borderTop: `1px solid ${T.line}` }}>
           <Btn variant="danger" small icon={Trash2} onClick={onSupprimer}>Supprimer ce projet</Btn>
         </div>

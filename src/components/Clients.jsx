@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from "react";
-import { Input, Segmented } from "antd";
+import { Avatar, Descriptions, Input, Segmented } from "antd";
 import { Plus, Pencil, Users as UsersIcon, UserCheck, UserPlus, FolderKanban, Mail, Phone } from "lucide-react";
 import { T, fmt } from "../lib/theme";
 import { td } from "../lib/tableStyles";
 import { totals } from "../lib/helpers";
-import { TableShell, Btn, Modal, Field, Badge, Select, EmptyState, KpiBar } from "./ui";
+import { TableShell, Btn, Modal, Field, Badge, Select, EmptyState, KpiBar, PageHeader, DetailDrawer, MiniList } from "./ui";
 
-export function Clients({ clients, onSaveClient, devis, factures, projets, notify, canEdit = true, createRequest, onCreateHandled }) {
+export function Clients({ focus, clients, onSaveClient, devis, factures, projets, notify, canEdit = true, createRequest, onCreateHandled }) {
   const [q, setQ] = useState("");
   const [filtre, setFiltre] = useState("Tous");
   const [editing, setEditing] = useState(null);
@@ -36,6 +36,9 @@ export function Clients({ clients, onSaveClient, devis, factures, projets, notif
       onCreateHandled?.();
     }
   }, [createRequest, canEdit]);
+  useEffect(() => {
+    if (focus?.view === "clients") { const c = clients.find((x) => x.id === focus.id); if (c) setDetail(c); }
+  }, [focus]);
   const save = async (form) => {
     const { error } = await onSaveClient(form);
     notify(error ? "Échec : " + error.message : (form.id ? "Client mis à jour" : "Client ajouté"));
@@ -75,38 +78,57 @@ export function Clients({ clients, onSaveClient, devis, factures, projets, notif
     );
   };
 
+  const newClient = () => setEditing({ nom: "", societe: "", email: "", tel: "", ville: "", notes: "", statut: "Prospect" });
+  const kpis = kpiItems.map((k, i) => ({ ...k, active: (i === 0 && filtre === "Tous") || (i === 1 && filtre === "Client") || (i === 2 && filtre === "Prospect") }));
+
   return (
     <div>
-      <KpiBar items={kpiItems} />
-      <div style={{ display: "flex", gap: 6, marginBottom: 14, flexWrap: "wrap" }}>
-        <Segmented value={filtre} onChange={setFiltre} options={["Tous", "Prospect", "Client"].map((f) => ({ value: f, label: f === "Tous" ? "Tous" : f === "Prospect" ? "Prospects" : "Clients validés" }))} />
-      </div>
-      <TableShell headers={["Nom", "Société", "Statut", "Email", "Téléphone", "Ville", ""]} onSearch={setQ}
+      <PageHeader
+        title="Clients"
+        subtitle="Votre répertoire de prospects et de clients, avec leurs devis, factures et projets."
+        actions={canEdit && <Btn icon={Plus} onClick={newClient}>Nouveau client</Btn>}
+      />
+      <KpiBar items={kpis} />
+      <TableShell headers={["Client", "Statut", "Contact", "Ville", "Activité", ""]} onSearch={setQ}
         searchPlaceholder="Rechercher un client…"
+        count={list.length}
+        filters={<Segmented value={filtre} onChange={setFiltre} options={[{ value: "Tous", label: "Tous" }, { value: "Prospect", label: "Prospects" }, { value: "Client", label: "Clients validés" }]} />}
         items={list} renderCard={renderCard}
-        mobileEmpty={<EmptyState icon={UsersIcon} title="Aucun client" subtitle="Ajoutez votre premier client pour commencer à créer des devis." />}
-        action={canEdit && <Btn icon={Plus} onClick={() => setEditing({ nom: "", societe: "", email: "", tel: "", ville: "", notes: "", statut: "Prospect" })}>Nouveau client</Btn>}>
+        mobileEmpty={<EmptyState icon={UsersIcon} title="Aucun client" subtitle="Ajoutez votre premier client pour commencer à créer des devis." action={canEdit && <Btn icon={Plus} onClick={newClient}>Ajouter un client</Btn>} />}>
         {list.length === 0 && (
-          <tr><td colSpan={7}><EmptyState icon={UsersIcon} title="Aucun client" subtitle="Ajoutez votre premier client pour commencer à créer des devis." /></td></tr>
+          <tr><td colSpan={6}><EmptyState icon={UsersIcon} title={q || filtre !== "Tous" ? "Aucun résultat" : "Aucun client"} subtitle={q || filtre !== "Tous" ? "Modifiez la recherche ou le filtre." : "Ajoutez votre premier client pour commencer à créer des devis."} action={canEdit && !q && filtre === "Tous" && <Btn icon={Plus} onClick={newClient}>Ajouter un client</Btn>} /></td></tr>
         )}
-        {list.map((c) => (
-          <tr key={c.id}>
-            <td style={td}><a style={{ color: T.ink, cursor: "pointer", fontWeight: 600 }} onClick={() => setDetail(c)}>{c.nom}</a></td>
-            <td style={td}>{c.societe}</td>
-            <td style={td}>
-              <Badge statut={c.statut} />
-              {projetEnCoursDe(c.id) && (
-                <span style={{ display: "block", fontSize: 10.5, color: T.inkSoft, marginTop: 3 }}>Projet en cours : {projetEnCoursDe(c.id).nom}</span>
-              )}
-            </td>
-            <td style={td}>{c.email}</td>
-            <td style={{ ...td, fontFamily: "'IBM Plex Mono', monospace" }}>{c.tel}</td>
-            <td style={td}>{c.ville}</td>
-            <td style={{ ...td, textAlign: "right" }}>
-              {canEdit && <Btn variant="ghost" small icon={Pencil} onClick={() => setEditing(c)}>Modifier</Btn>}
-            </td>
-          </tr>
-        ))}
+        {list.map((c) => {
+          const nbDevis = devis.filter((d) => d.clientId === c.id).length;
+          const nbFactures = factures.filter((f) => f.clientId === c.id).length;
+          const projet = projetEnCoursDe(c.id);
+          return (
+            <tr key={c.id} onClick={() => setDetail(c)}>
+              <td style={td}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <Avatar shape="square" size={34} style={{ background: T.goldSoft, color: T.ink, fontWeight: 700, flexShrink: 0 }}>{(c.societe || c.nom || "?")[0].toUpperCase()}</Avatar>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 600, color: T.ink }}>{c.nom || "—"}</div>
+                    <div style={{ fontSize: 12, color: T.inkSoft }}>{c.societe || "Particulier"}</div>
+                  </div>
+                </div>
+              </td>
+              <td style={td}><Badge statut={c.statut || "Prospect"} /></td>
+              <td style={td}>
+                <div style={{ fontSize: 12.5 }}>{c.email || <span style={{ color: T.inkSoft }}>—</span>}</div>
+                {c.tel && <div style={{ fontSize: 12, color: T.inkSoft, fontFamily: "'IBM Plex Mono', monospace" }}>{c.tel}</div>}
+              </td>
+              <td style={td}>{c.ville || <span style={{ color: T.inkSoft }}>—</span>}</td>
+              <td style={td}>
+                <div style={{ fontSize: 12.5 }}>{nbDevis} devis · {nbFactures} facture{nbFactures > 1 ? "s" : ""}</div>
+                {projet && <div style={{ fontSize: 11.5, color: T.accent }}>Projet : {projet.nom}</div>}
+              </td>
+              <td style={{ ...td, textAlign: "right" }}>
+                {canEdit && <Btn variant="ghost" small icon={Pencil} onClick={(e) => { e?.stopPropagation?.(); setEditing(c); }}>Modifier</Btn>}
+              </td>
+            </tr>
+          );
+        })}
       </TableShell>
 
       {editing && (
@@ -115,37 +137,47 @@ export function Clients({ clients, onSaveClient, devis, factures, projets, notif
         </Modal>
       )}
 
-      {detail && (
-        <Modal title={detail.nom} onClose={() => setDetail(null)} wide>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 18 }}>
-            <div style={{ display: "flex", gap: 24, fontSize: 13, color: T.inkSoft, flexWrap: "wrap", alignItems: "center" }}>
-              <Badge statut={detail.statut} />
-              <div>{detail.societe}</div><div>{detail.email}</div><div style={{ fontFamily: "'IBM Plex Mono', monospace" }}>{detail.tel}</div>
-            </div>
-            {canEdit && (
-              <Btn variant="ghost" small icon={Pencil} onClick={() => { setEditing(detail); setDetail(null); }}>Modifier</Btn>
-            )}
-          </div>
-          <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 13.5, marginBottom: 8 }}>Devis</div>
-          {devis.filter((d) => d.clientId === detail.id).map((d) => (
-            <div key={d.id} style={{ display: "flex", justifyContent: "space-between", padding: "7px 0", borderBottom: `1px solid ${T.line}`, fontSize: 12.5 }}>
-              <span style={{ fontFamily: "'IBM Plex Mono', monospace" }}>{d.id}</span><span>{fmt(totals(d.lignes).ttc)}</span><Badge statut={d.statut} />
-            </div>
-          ))}
-          {devis.filter((d) => d.clientId === detail.id).length === 0 && (
-            <div style={{ fontSize: 12.5, color: T.inkSoft }}>Aucun devis</div>
-          )}
-          <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 13.5, margin: "16px 0 8px" }}>Factures</div>
-          {factures.filter((f) => f.clientId === detail.id).map((f) => (
-            <div key={f.id} style={{ display: "flex", justifyContent: "space-between", padding: "7px 0", borderBottom: `1px solid ${T.line}`, fontSize: 12.5 }}>
-              <span style={{ fontFamily: "'IBM Plex Mono', monospace" }}>{f.id}</span><span>{fmt(totals(f.lignes).ttc)}</span><Badge statut={f.statut} />
-            </div>
-          ))}
-          {factures.filter((f) => f.clientId === detail.id).length === 0 && (
-            <div style={{ fontSize: 12.5, color: T.inkSoft }}>Aucune facture</div>
-          )}
-        </Modal>
-      )}
+      {detail && (() => {
+        const dv = devis.filter((d) => d.clientId === detail.id);
+        const fc = factures.filter((f) => f.clientId === detail.id);
+        const pj = (projets || []).filter((p) => p.clientId === detail.id);
+        const facture = fc.reduce((s, f) => s + totals(f.lignes).ttc, 0);
+        const encaisse = fc.reduce((s, f) => s + Number(f.regle || 0), 0);
+        const docRow = (d) => ({ key: d.uuid || d.id, title: d.id, mono: true, sub: d.date ? new Date(d.date).toLocaleDateString("fr-FR") : undefined, right: <span style={{ display: "inline-flex", gap: 10, alignItems: "center" }}><span style={{ fontSize: 12.5 }}>{fmt(totals(d.lignes).ttc)}</span><Badge statut={d.statut} /></span> });
+        return (
+          <DetailDrawer
+            onClose={() => setDetail(null)}
+            title={detail.nom || detail.societe}
+            subtitle={[detail.societe, detail.ville].filter(Boolean).join(" · ") || "Particulier"}
+            avatar={(detail.societe || detail.nom || "?")[0].toUpperCase()}
+            tags={<Badge statut={detail.statut || "Prospect"} />}
+            actions={<>
+              {canEdit && <Btn small icon={Pencil} variant="ghost" onClick={() => { setEditing(detail); setDetail(null); }}>Modifier</Btn>}
+              {detail.email && <Btn small icon={Mail} variant="ghost" onClick={() => { window.location.href = `mailto:${detail.email}`; }}>E-mail</Btn>}
+              {detail.tel && <Btn small icon={Phone} variant="ghost" onClick={() => { window.location.href = `tel:${detail.tel}`; }}>Appeler</Btn>}
+            </>}
+            stats={[
+              { label: "Facturé", value: fmt(facture) },
+              { label: "Encaissé", value: fmt(encaisse), tone: T.teal },
+              { label: "Reste dû", value: fmt(Math.max(facture - encaisse, 0)), tone: facture - encaisse > 0 ? T.brick : undefined },
+              { label: "Projets", value: String(pj.length) },
+            ]}
+            tabs={[
+              { key: "infos", label: "Aperçu", children: (
+                <Descriptions column={1} size="small" bordered items={[
+                  { key: "e", label: "E-mail", children: detail.email || "—" },
+                  { key: "t", label: "Téléphone", children: detail.tel || "—" },
+                  { key: "v", label: "Ville", children: detail.ville || "—" },
+                  { key: "n", label: "Notes", children: detail.notes || "—" },
+                ]} />
+              ) },
+              { key: "devis", label: "Devis", count: dv.length, children: <MiniList items={dv.map(docRow)} empty="Aucun devis pour ce client." /> },
+              { key: "factures", label: "Factures", count: fc.length, children: <MiniList items={fc.map(docRow)} empty="Aucune facture pour ce client." /> },
+              { key: "projets", label: "Projets", count: pj.length, children: <MiniList items={pj.map((p) => ({ key: p.id, title: p.nom, right: <Badge statut={p.statut} /> }))} empty="Aucun projet pour ce client." /> },
+            ]}
+          />
+        );
+      })()}
     </div>
   );
 }

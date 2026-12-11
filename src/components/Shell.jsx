@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from "react";
 import {
   LayoutDashboard, FileText, Receipt, Users, Package, BarChart3,
-  Building2, Settings, X, LogOut, UserCog, Download, FolderKanban, Wallet, Eye, EyeOff, Wifi, WifiOff, FileSignature, Briefcase, ChevronDown, Handshake, PanelLeftClose, PanelLeftOpen, MessageSquare,
+  Building2, Settings, X, LogOut, UserCog, Download, FolderKanban, Wallet, Eye, EyeOff, Wifi, WifiOff, FileSignature, Briefcase, ChevronDown, Handshake, PanelLeftClose, PanelLeftOpen, MessageSquare, Search,
 } from "lucide-react";
-import { Layout, Menu, Button, Badge as AntBadge, Dropdown, Tag, Avatar, Card, Typography, Tooltip, Space, App as AntApp } from "antd";
+import { Layout, Menu, Button, Badge as AntBadge, Breadcrumb, Dropdown, Tag, Avatar, Card, Typography, Tooltip, Space, App as AntApp } from "antd";
 import { T } from "../lib/theme";
 import { useInstallPrompt } from "../lib/useInstallPrompt";
 import { useOnlineStatus } from "../lib/useOnlineStatus";
@@ -12,6 +12,7 @@ import { Modal, Btn } from "./ui";
 import { NotifsBell } from "./NotifsBell";
 import { MobileTabBar } from "./MobileTabBar";
 import { ThemeToggle } from "./ThemeToggle";
+import { CommandSearch } from "./CommandSearch";
 import { useUnreadMessages } from "../lib/unreadMessagesContext.jsx";
 
 export const NAV = [
@@ -79,7 +80,7 @@ function buildMobileTabs(navItems, role) {
 
 const isVisible = (n, role) => !n.roles || role === "super_admin" || n.roles.includes(role);
 
-export function Shell({ view, setView, onLogout, children, entreprise, role, amountsHidden, onToggleAmounts, userId, profile, onQuickCreate }) {
+export function Shell({ view, setView, onLogout, children, entreprise, role, amountsHidden, onToggleAmounts, userId, profile, onQuickCreate, searchItems = [], onSearchSelect }) {
   const go = (key) => setView(key);
   const items = NAV
     .filter((n) => isVisible(n, role))
@@ -99,6 +100,16 @@ export function Shell({ view, setView, onLogout, children, entreprise, role, amo
   const { canInstall, installed, promptInstall } = useInstallPrompt();
   const online = useOnlineStatus();
   const { modal } = AntApp.useApp();
+  const [searchOpen, setSearchOpen] = useState(false);
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setSearchOpen(true); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  const group = items.find((n) => n.children?.some((c) => c.key === view));
+  const pageItems = items.flatMap((n) => (n.children ? n.children : [n])).map((n) => ({ key: "page-" + n.key, type: "Page", label: n.label, sub: "Aller à la page", view: n.key }));
 
   const activeGroup = items.find((n) => n.children?.some((c) => c.key === view))?.key;
   const [openKeys, setOpenKeys] = useState(activeGroup ? [activeGroup] : []);
@@ -239,15 +250,29 @@ export function Shell({ view, setView, onLogout, children, entreprise, role, amo
       )}
       <Layout style={{ minWidth: 0, background: T.bg }}>
         <Layout.Header className="app-header" style={{ background: T.paper, borderBottom: `1px solid ${T.line}`, padding: isMobile ? "0 14px" : "0 28px", height: isMobile ? 60 : 68, lineHeight: "normal", display: "flex", alignItems: "center", gap: 12, position: "sticky", top: 0, zIndex: 50 }}>
-          <Typography.Title level={4} className="app-header-title" style={{ margin: 0, flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontFamily: "'Space Grotesk', sans-serif" }}>
-            {current?.label}
-          </Typography.Title>
+          <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 16 }}>
+            {isMobile ? (
+              <Typography.Title level={4} className="app-header-title" style={{ margin: 0, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontFamily: "'Space Grotesk', sans-serif" }}>
+                {current?.label}
+              </Typography.Title>
+            ) : (
+              <Breadcrumb items={[{ title: entreprise?.nom || "Ma Bouate" }, ...(group ? [{ title: group.label }] : []), { title: <span style={{ color: T.ink, fontWeight: 600 }}>{current?.label}</span> }]} />
+            )}
+            {!isMobile && (
+              <Button onClick={() => setSearchOpen(true)} icon={<Search size={15} />}
+                style={{ marginInlineStart: "auto", width: 300, justifyContent: "flex-start", color: T.inkSoft, fontWeight: 400 }}>
+                <span style={{ flex: 1, textAlign: "left" }}>Rechercher…</span>
+                <Tag style={{ marginInlineEnd: 0, fontSize: 11 }}>Ctrl K</Tag>
+              </Button>
+            )}
+          </div>
           <Space size={isMobile ? 6 : 10} align="center">
             <Tooltip title={online ? "En ligne — données synchronisées" : "Hors ligne — mode déconnecté actif"}>
               <Tag className="connection-pill" color={online ? "success" : "error"} icon={online ? <Wifi size={12} style={{ marginInlineEnd: isMobile ? 0 : 5, verticalAlign: -2 }} /> : <WifiOff size={12} style={{ marginInlineEnd: isMobile ? 0 : 5, verticalAlign: -2 }} />} style={{ marginInlineEnd: 0, borderRadius: 20, padding: isMobile ? "3px 7px" : "3px 10px" }}>
                 {!isMobile && (online ? "En ligne" : "Hors ligne")}
               </Tag>
             </Tooltip>
+            {isMobile && <Button icon={<Search size={16} />} onClick={() => setSearchOpen(true)} aria-label="Rechercher" />}
             <NotifsBell userId={userId} entrepriseId={entreprise?.id} />
             <ThemeToggle />
             <Tooltip title={amountsHidden ? "Afficher les montants" : "Masquer les montants"}>
@@ -276,6 +301,9 @@ export function Shell({ view, setView, onLogout, children, entreprise, role, amo
           onQuickCreate={onQuickCreate}
         />
       )}
+
+      <CommandSearch open={searchOpen} onClose={() => setSearchOpen(false)} items={[...pageItems, ...searchItems]}
+        onSelect={(it) => (it.type === "Page" ? go(it.view) : onSearchSelect?.(it))} />
 
       {showInstallModal && (
         <Modal title="Installer Ma Bouate" onClose={() => setShowInstallModal(false)}

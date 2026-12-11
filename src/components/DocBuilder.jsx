@@ -1,9 +1,10 @@
 import React, { useState } from "react";
-import { Checkbox, Input } from "antd";
-import { Plus, Trash2, Send, Building2, User, Calendar, DollarSign, FileText, CheckCircle2, Printer, Download, Sparkles, FolderKanban } from "lucide-react";
+import { Button, Checkbox, Input, Steps } from "antd";
+import { Plus, Trash2, Send, Building2, User, Calendar, DollarSign, FileText, CheckCircle2, Printer, Download, Sparkles, FolderKanban, ArrowLeft, ArrowRight, Save } from "lucide-react";
 import { T, fmt } from "../lib/theme";
 import { mkLine, ligneMontant, totals, todayISO } from "../lib/helpers";
 import { Field, Select, Btn, DateInput } from "./ui";
+import { useIsMobile } from "../lib/useIsMobile";
 
 export function DocBuilder({ clients, produits, projets = [], entreprise, onSave, docType = "devis", initial, onClose }) {
   const [clientId, setClientId] = useState(initial?.clientId || clients[0]?.id || "");
@@ -16,6 +17,10 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
   const [enableRemiseGlobale, setEnableRemiseGlobale] = useState(Boolean(initial?.remiseGlobale));
   const [remiseGlobale, setRemiseGlobale] = useState(initial?.remiseGlobale || 0);
   const [notes, setNotes] = useState(initial?.notes || "Paiement à 30 jours à compter de la date d'émission.");
+  const [step, setStep] = useState(0);
+  const isMobile = useIsMobile();
+  const pad = isMobile ? 16 : 22; // = padding du corps du Drawer (ui/Modal)
+  const [saving, setSaving] = useState(false);
 
   const selectedClient = clients.find((c) => c.id === clientId);
   const selectedProjet = projets.find((p) => p.id === projetId);
@@ -45,8 +50,11 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
   const updateLigne = (id, patch) => setLignes(lignes.map((l) => (l.id === id ? { ...l, ...patch } : l)));
   const removeLigne = (id) => setLignes(lignes.filter((l) => l.id !== id));
 
-  const handleSave = (statut) => {
-    onSave({
+  const missing = !clientId ? "Choisissez un client." : lignes.length === 0 ? "Ajoutez au moins une ligne." : null;
+  const handleSave = async (statut) => {
+    if (missing) { setStep(!clientId ? 0 : 1); return; }
+    setSaving(true);
+    try { await onSave({
       clientId,
       projetId: projetId || null,
       date: dateDoc,
@@ -55,39 +63,26 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
       remiseGlobale: activeRemise,
       notes,
       statut,
-    });
+    }); } finally { setSaving(false); }
   };
+  const card = { background: T.paper, border: `1px solid ${T.line}`, borderRadius: 12, padding: 18 };
+  const STEPS = [
+    { title: "Client", content: selectedClient ? (selectedClient.societe || selectedClient.nom) : "À choisir" },
+    { title: "Prestations", content: `${lignes.length} ligne${lignes.length > 1 ? "s" : ""}` },
+    { title: "Conditions", content: enableRemiseGlobale && Number(remiseGlobale) > 0 ? `Remise ${remiseGlobale} %` : "Notes & remise" },
+  ];
 
   return (
+    <>
     <div style={{ display: "flex", gap: 24, flexWrap: "wrap", alignItems: "flex-start" }}>
       {/* LEFT COLUMN: Interactive Builder Form */}
       <div style={{ flex: "1 1 520px", minWidth: 320, display: "flex", flexDirection: "column", gap: 20 }}>
         
-        {/* Top Header Card */}
-        <div style={{
-          background: "linear-gradient(135deg, #16213A 0%, #1E2D4A 100%)",
-          color: "#fff", padding: "16px 20px", borderRadius: 12,
-          display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12
-        }}>
-          <div>
-            <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: 0.5, color: T.accent, fontWeight: 600 }}>
-              {docTitle} N°
-            </div>
-            <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 18, fontWeight: 700 }}>
-              {docCode}
-            </div>
-          </div>
-          <div style={{
-            display: "inline-flex", alignItems: "center", gap: 6,
-            background: "rgba(255,255,255,0.08)", padding: "6px 12px", borderRadius: 20,
-            fontSize: 12, border: "1px solid rgba(255,255,255,0.12)"
-          }}>
-            <Sparkles size={13} style={{ color: T.accent }} /> Modèle dynamique
-          </div>
-        </div>
+        <Steps size="small" current={step} onChange={setStep} responsive={false} orientation="horizontal" titlePlacement={isMobile ? "vertical" : "horizontal"} items={isMobile ? STEPS.map(({ title }) => ({ title })) : STEPS} style={{ marginBottom: 4 }} />
 
+        {step === 0 && <>
         {/* Company & Client Selector Card */}
-        <div style={{ background: T.paper, border: `1px solid ${T.line}`, borderRadius: 12, padding: 18 }}>
+        <div style={card}>
           <div style={{ fontSize: 12, textTransform: "uppercase", fontWeight: 700, color: T.inkSoft, marginBottom: 12, display: "flex", alignItems: "center", gap: 6 }}>
             <Building2 size={14} style={{ color: T.accent }} /> Informations Client
           </div>
@@ -137,7 +132,7 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
         </div>
 
         {/* Date & Devise */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 12 }}>
           <div style={{ background: T.paper, border: `1px solid ${T.line}`, borderRadius: 12, padding: 14 }}>
             <Field label="Date d'émission">
               <DateInput value={dateDoc} onChange={(e) => setDateDoc(e.target.value)} />
@@ -154,8 +149,11 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
           </div>
         </div>
 
+        </>}
+
+        {step === 1 && <>
         {/* Line Items Section */}
-        <div style={{ background: T.paper, border: `1px solid ${T.line}`, borderRadius: 12, padding: 18 }}>
+        <div style={card}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: T.ink, display: "flex", alignItems: "center", gap: 6 }}>
               <FileText size={15} style={{ color: T.accent }} /> Services & Prestations ({lignes.length})
@@ -187,17 +185,7 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
                     {produits.map((p) => <option key={p.id} value={p.id}>{p.nom} ({fmt(p.prixHT)})</option>)}
                   </Select>
 
-                  <button
-                    onClick={() => removeLigne(l.id)}
-                    title="Supprimer la ligne"
-                    style={{
-                      background: "rgba(224, 86, 36, 0.08)", border: "1px solid rgba(224, 86, 36, 0.2)",
-                      borderRadius: 6, width: 32, height: 32, display: "flex", alignItems: "center",
-                      justifyContent: "center", color: T.brick, cursor: "pointer", flexShrink: 0
-                    }}
-                  >
-                    <Trash2 size={15} />
-                  </button>
+                  <Button type="text" danger size="small" onClick={() => removeLigne(l.id)} title="Supprimer la ligne" aria-label="Supprimer la ligne" icon={<Trash2 size={15} />} />
                 </div>
 
                 {/* Nom personnalisé si libre */}
@@ -269,8 +257,11 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
           </div>
         </div>
 
+        </>}
+
+        {step === 2 && <>
         {/* Global Discounts & Notes */}
-        <div style={{ background: T.paper, border: `1px solid ${T.line}`, borderRadius: 12, padding: 18 }}>
+        <div style={card}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
             <Checkbox
               id="enableRemise"
@@ -306,18 +297,11 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
           </Field>
         </div>
 
-        {/* Footer Actions */}
-        <div style={{
-          display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "flex-end",
-          background: T.paper, border: `1px solid ${T.line}`, borderRadius: 12, padding: 16
-        }}>
-          {onClose && <Btn variant="ghost" onClick={onClose}>Annuler</Btn>}
-          <Btn variant="gold" onClick={() => handleSave("Brouillon")}>
-            Enregistrer en brouillon
-          </Btn>
-          <Btn variant="primary" icon={Send} onClick={() => handleSave(docType === "devis" ? "Envoyé" : "Envoyée")}>
-            Enregistrer & Envoyer
-          </Btn>
+        </>}
+
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+          <Btn variant="ghost" icon={ArrowLeft} onClick={() => setStep(step - 1)} disabled={step === 0}>Précédent</Btn>
+          {step < 2 && <Btn variant="ghost" onClick={() => setStep(step + 1)} disabled={step === 0 && !clientId}>Suivant <ArrowRight size={14} style={{ verticalAlign: "-2px", marginLeft: 4 }} /></Btn>}
         </div>
       </div>
 
@@ -464,7 +448,7 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
             )}
 
             <div style={{ display: "flex", justifyContent: "space-between", width: 220, fontSize: 12, color: T.inkSoft }}>
-              <span>TVA (18%) :</span>
+              <span>TVA :</span>
               <span style={{ fontFamily: "'IBM Plex Mono', monospace" }}>{fmt(t.tva)}</span>
             </div>
 
@@ -491,5 +475,25 @@ export function DocBuilder({ clients, produits, projets = [], entreprise, onSave
         </div>
       </div>
     </div>
+
+    {/* Barre d'actions collante : total toujours visible + enregistrement à toute étape */}
+    <div className="docbuilder-footer" style={{
+      position: "sticky", bottom: -pad, zIndex: 5, marginTop: 20, marginInline: -pad, marginBottom: -pad,
+      background: T.paper, borderTop: `1px solid ${T.line}`, padding: `12px ${pad}px`,
+      display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap",
+      boxShadow: "0 -6px 18px rgba(0,0,0,.06)",
+    }}>
+      <div style={{ minWidth: 0 }}>
+        <div style={{ fontSize: 11.5, color: T.inkSoft }}>{lignes.length} ligne{lignes.length > 1 ? "s" : ""} · HT {fmt(t.ht)}</div>
+        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 20, fontWeight: 700, color: T.ink }}>{fmt(t.ttc)} <span style={{ fontSize: 12, color: T.inkSoft, fontWeight: 500 }}>TTC</span></div>
+        {missing && <div style={{ fontSize: 11.5, color: T.brick }}>{missing}</div>}
+      </div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {onClose && <Btn variant="ghost" onClick={onClose}>Annuler</Btn>}
+        <Btn variant="ghost" icon={Save} onClick={() => handleSave("Brouillon")} disabled={saving}>Brouillon</Btn>
+        <Btn variant="primary" icon={Send} onClick={() => handleSave(docType === "devis" ? "Envoyé" : "Envoyée")} disabled={saving}>Enregistrer & envoyer</Btn>
+      </div>
+    </div>
+    </>
   );
 }

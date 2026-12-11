@@ -3,7 +3,7 @@ import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, ResponsiveContainer, 
 import { UserPlus, UserCheck, FileText, TrendingUp, FolderKanban } from "lucide-react";
 import { T, fmt, PALETTES } from "../lib/theme";
 import { useTheme } from "../lib/useTheme";
-import { Card, Badge, KpiBar } from "./ui";
+import { Badge, Card, KpiBar, SectionCard } from "./ui";
 
 const STATUS_COLORS = {
   Accepté: "#1F7A63",
@@ -65,10 +65,7 @@ export function DashboardCommercial({ devis, clients, projets, setView }) {
       <KpiBar items={kpis} />
 
       <div className="grid-dash" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-        <Card style={{ padding: "20px 22px" }}>
-          <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 14.5, fontWeight: 600, marginBottom: 14 }}>
-            Devis par statut
-          </div>
+        <SectionCard title={<>Devis par statut</>}>
           {statsDevis.length === 0 && <div style={{ fontSize: 12.5, color: T.inkSoft }}>Aucun devis pour le moment.</div>}
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={statsDevis}>
@@ -76,19 +73,16 @@ export function DashboardCommercial({ devis, clients, projets, setView }) {
               <XAxis dataKey="statut" tick={{ fontSize: 11, fill: P.inkSoft }} axisLine={{ stroke: P.line }} tickLine={false} />
               <YAxis tick={{ fontSize: 11, fill: P.inkSoft }} axisLine={false} tickLine={false} width={30} allowDecimals={false} />
               <Tooltip formatter={(v) => [`${v} devis`, ""]} contentStyle={tooltipStyle} cursor={{ fill: P.hover }} />
-              <Bar dataKey="valeur" radius={[6, 6, 0, 0]}>
+              <Bar dataKey="valeur" radius={[6, 6, 0, 0]} maxBarSize={56}>
                 {statsDevis.map((entry) => (
                   <Cell key={entry.statut} fill={STATUS_COLORS[entry.statut] || P.slate} />
                 ))}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
-        </Card>
+        </SectionCard>
 
-        <Card style={{ padding: "20px 22px" }}>
-          <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 14.5, fontWeight: 600, marginBottom: 14 }}>
-            Répartition des devis
-          </div>
+        <SectionCard title={<>Répartition des devis</>}>
           {pieData.length === 0 && <div style={{ fontSize: 12.5, color: T.inkSoft }}>Aucun devis pour le moment.</div>}
           <ResponsiveContainer width="100%" height={220}>
             <PieChart>
@@ -100,12 +94,9 @@ export function DashboardCommercial({ devis, clients, projets, setView }) {
               <Tooltip formatter={(v) => [`${v} devis`, ""]} contentStyle={tooltipStyle} />
             </PieChart>
           </ResponsiveContainer>
-        </Card>
+        </SectionCard>
 
-        <Card style={{ padding: "20px 22px" }}>
-          <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 14.5, fontWeight: 600, marginBottom: 14 }}>
-            Projets en cours
-          </div>
+        <SectionCard title={<>Projets en cours</>}>
           {projetsEnCours.length === 0 && <div style={{ fontSize: 12.5, color: T.inkSoft }}>Aucun projet en cours pour le moment.</div>}
           {projetsEnCours.map((p) => (
             <div key={p.id} onClick={() => setView("projets")} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "9px 0", borderBottom: `1px solid ${T.line}`, cursor: "pointer" }}>
@@ -116,12 +107,9 @@ export function DashboardCommercial({ devis, clients, projets, setView }) {
               <span style={{ fontSize: 11, color: T.slate, fontWeight: 500 }}>En cours</span>
             </div>
           ))}
-        </Card>
+        </SectionCard>
 
-        <Card style={{ padding: "20px 22px" }}>
-          <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 14.5, fontWeight: 600, marginBottom: 14 }}>
-            Derniers prospects
-          </div>
+        <SectionCard title={<>Derniers prospects</>}>
           {prospects.length === 0 && <div style={{ fontSize: 12.5, color: T.inkSoft }}>Aucun prospect enregistré pour le moment.</div>}
           {prospects.slice(0, 6).map((c) => (
             <div key={c.id} onClick={() => setView("clients")} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "9px 0", borderBottom: `1px solid ${T.line}`, cursor: "pointer" }}>
@@ -132,7 +120,7 @@ export function DashboardCommercial({ devis, clients, projets, setView }) {
               <Badge statut="Prospect" />
             </div>
           ))}
-        </Card>
+        </SectionCard>
       </div>
     </div>
   );

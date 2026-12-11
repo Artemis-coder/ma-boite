@@ -1,18 +1,19 @@
 import React, { useState, useEffect } from "react";
-import { Input, Segmented, Tag } from "antd";
-import { Plus, Printer, Trash2, CheckCircle2, Receipt, Clock, AlertTriangle, DollarSign, MessageCircle, Eye } from "lucide-react";
+import { Input, Segmented, Tag, Dropdown, Button, Progress } from "antd";
+import { Plus, Printer, Trash2, CheckCircle2, Receipt, Clock, AlertTriangle, DollarSign, MessageCircle, Eye, MoreHorizontal, Wallet } from "lucide-react";
 import { T, fmt } from "../lib/theme";
 import { td } from "../lib/tableStyles";
 import { totals, montantEncaisseTotal } from "../lib/helpers";
-import { TableShell, Btn, Modal, Badge, Field, Select, EmptyState, Timeline, KpiBar, DateInput } from "./ui";
+import { TableShell, Btn, Modal, Badge, Field, Select, EmptyState, Timeline, KpiBar, DateInput, PageHeader } from "./ui";
 import { DocBuilder } from "./DocBuilder";
 import { DocPreview } from "./DocPreview";
 import { ReminderComposer } from "./ReminderComposer";
 
-export function Factures({ factures, clients, produits, projets, paiements = [], entreprise, createFacture, enregistrerPaiement, marquerProjetTermine, lierProjet, deleteFacture, notify, onPrint, canManage = true, canDelete = false, createRequest, onCreateHandled }) {
+export function Factures({ focus, factures, clients, produits, projets, paiements = [], entreprise, createFacture, enregistrerPaiement, marquerProjetTermine, lierProjet, deleteFacture, notify, onPrint, canManage = true, canDelete = false, createRequest, onCreateHandled }) {
   const [creating, setCreating] = useState(false);
   const [previewing, setPreviewing] = useState(null);
   const [filter, setFilter] = useState("Tous");
+  const [q, setQ] = useState("");
   const [projetsTerminesUniquement, setProjetsTerminesUniquement] = useState(false);
   const [paying, setPaying] = useState(null);
   const [deleting, setDeleting] = useState(null);
@@ -25,12 +26,16 @@ export function Factures({ factures, clients, produits, projets, paiements = [],
       onCreateHandled?.();
     }
   }, [createRequest, canManage]);
+  useEffect(() => {
+    if (focus?.view === "factures") { const f = factures.find((x) => x.uuid === focus.id || x.id === focus.id); if (f) setPreviewing(f); }
+  }, [focus]);
   const cli = (id) => clients.find((c) => c.id === id);
   const proj = (id) => projets?.find((p) => p.id === id);
   const statuts = ["Tous", "Brouillon", "Envoyée", "Payée", "Partiellement payée", "En retard", "Annulée"];
   const list = factures
     .filter((f) => filter === "Tous" || f.statut === filter)
-    .filter((f) => !projetsTerminesUniquement || f.projetTermine);
+    .filter((f) => !projetsTerminesUniquement || f.projetTermine)
+    .filter((f) => { const n = q.trim().toLowerCase(); return !n || [f.id, cli(f.clientId)?.societe, cli(f.clientId)?.nom, proj(f.projetId)?.nom].filter(Boolean).join(" ").toLowerCase().includes(n); });
 
   const totalFacturesCount = factures.length;
   const payeesCount = factures.filter((f) => f.statut === "Payée").length;
@@ -46,6 +51,19 @@ export function Factures({ factures, clients, produits, projets, paiements = [],
     { label: "Factures en Retard", value: `${enRetardCount}`, sub: "Échéances dépassées", tone: T.brick, icon: AlertTriangle, onClick: () => setFilter("En retard") },
     { label: "Total Encaissé", value: fmt(totalEncaisse), sub: "Règlements cumulés perçus", tone: T.teal, icon: DollarSign },
   ];
+
+  const kpis = kpiItems.map((k, i) => ({ ...k, active: ["Tous", "Payée", "Envoyée", "En retard"][i] === filter }));
+  const isOverdue = (f) => f.statut === "En retard" || (f.echeance && !["Payée", "Annulée", "Brouillon"].includes(f.statut) && new Date(f.echeance) < new Date(new Date().toDateString()));
+  const rowMenu = (f) => ({
+    items: [
+      { key: "voir", label: "Aperçu", icon: <Eye size={14} />, onClick: () => setPreviewing(f) },
+      canManage && canRemind(f) && { key: "relance", label: "Relancer", icon: <MessageCircle size={14} />, onClick: () => setReminding(f) },
+      canManage && f.statut === "Payée" && !f.projetTermine && { key: "term", label: "Marquer terminé", icon: <CheckCircle2 size={14} />, onClick: () => marquerTermine(f) },
+      { key: "pdf", label: "Télécharger le PDF", icon: <Printer size={14} />, onClick: () => onPrint(f, "facture", cli(f.clientId)) },
+      canDelete && { type: "divider" },
+      canDelete && { key: "del", label: "Supprimer", danger: true, icon: <Trash2 size={14} />, onClick: () => setDeleting(f) },
+    ].filter(Boolean),
+  });
 
   const save = async (data) => {
     await createFacture(data);
@@ -96,81 +114,80 @@ export function Factures({ factures, clients, produits, projets, paiements = [],
         <div style={{ fontSize: 11.5, color: T.inkSoft, fontFamily: "'IBM Plex Mono', monospace" }}>Éch. {f.echeance}</div>
         <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 13, fontWeight: 600, color: T.ink }}>{fmt(totals(f.lignes, f.remiseGlobale).ttc)}</div>
       </div>
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }} onClick={(e) => e.stopPropagation()}>
-        <Btn variant="ghost" small icon={Eye} onClick={() => setPreviewing(f)}>Aperçu</Btn>
+      <div style={{ display: "flex", gap: 6, justifyContent: "flex-end", alignItems: "center" }} onClick={(e) => e.stopPropagation()}>
         {canManage && f.statut !== "Payée" && f.statut !== "Annulée" && (
-          <Btn variant="ghost" small onClick={() => setPaying(f)}>Paiement</Btn>
+          <Btn variant="ghost" small icon={Wallet} onClick={() => setPaying(f)}>Encaisser</Btn>
         )}
-        {canManage && canRemind(f) && (
-          <Btn variant="ghost" small icon={MessageCircle} onClick={() => setReminding(f)}>Relancer</Btn>
-        )}
-        <Btn variant="ghost" small icon={Printer} onClick={() => onPrint(f, "facture", cli(f.clientId))}>PDF</Btn>
-        {canManage && f.statut === "Payée" && !f.projetTermine && (
-          <Btn variant="ghost" small icon={CheckCircle2} onClick={() => marquerTermine(f)}>Terminer</Btn>
-        )}
-        {canDelete && (
-          <Btn variant="danger" small icon={Trash2} onClick={() => setDeleting(f)}>Supprimer</Btn>
-        )}
+        <Dropdown menu={rowMenu(f)} trigger={["click"]} placement="bottomRight">
+          <Button size="small" icon={<MoreHorizontal size={16} />} aria-label="Plus d'actions" />
+        </Dropdown>
       </div>
     </div>
   );
 
   return (
     <div>
-      <KpiBar items={kpiItems} />
-      <div style={{ display: "flex", gap: 6, marginBottom: 14, flexWrap: "wrap", justifyContent: "space-between" }}>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+      <PageHeader
+        title="Factures"
+        subtitle="Suivez vos encaissements, relancez les retards et enregistrez les paiements."
+        actions={canManage && <Btn icon={Plus} onClick={() => setCreating(true)}>Nouvelle facture</Btn>}
+      />
+      <KpiBar items={kpis} />
+      <TableShell headers={["N°", "Client", "Projet", "Échéance", "Montant TTC", "Réglé", "Statut", ""]} onSearch={setQ} searchPlaceholder="N°, client, projet…"
+        count={list.length}
+        filters={<>
           <Segmented value={filter} onChange={setFilter} options={statuts.map((s) => ({ value: s, label: s }))} />
-        </div>
-        <Tag.CheckableTag checked={projetsTerminesUniquement} onChange={setProjetsTerminesUniquement}
-          style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 12px", borderRadius: 20, border: `1px solid ${T.line}` }}>
-          <CheckCircle2 size={13} /> Projets terminés uniquement
-        </Tag.CheckableTag>
-      </div>
-      <TableShell headers={["N°", "Client", "Projet", "Échéance", "Montant TTC", "Statut", ""]} onSearch={() => {}} searchPlaceholder="Rechercher…"
+          <Tag.CheckableTag checked={projetsTerminesUniquement} onChange={setProjetsTerminesUniquement}
+            style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 12px", borderRadius: 20, border: `1px solid ${T.line}` }}>
+            <CheckCircle2 size={13} /> Projets terminés
+          </Tag.CheckableTag>
+        </>}
         items={list} renderCard={renderCard}
-        mobileEmpty={<EmptyState icon={Receipt} title="Aucune facture" subtitle="Vos factures apparaîtront ici." />}
-        action={canManage && <Btn icon={Plus} onClick={() => setCreating(true)}>Nouvelle facture</Btn>}>
+        mobileEmpty={<EmptyState icon={Receipt} title="Aucune facture" subtitle="Vos factures apparaîtront ici." />}>
         {list.length === 0 && (
-          <tr><td colSpan={7}><EmptyState icon={Receipt} title="Aucune facture" subtitle="Vos factures apparaîtront ici." /></td></tr>
+          <tr><td colSpan={8}><EmptyState icon={Receipt} title={q || filter !== "Tous" || projetsTerminesUniquement ? "Aucun résultat" : "Aucune facture"} subtitle={q || filter !== "Tous" || projetsTerminesUniquement ? "Modifiez la recherche ou les filtres." : "Vos factures apparaîtront ici."} action={canManage && !q && filter === "Tous" && <Btn icon={Plus} onClick={() => setCreating(true)}>Créer une facture</Btn>} /></td></tr>
         )}
-        {list.map((f) => (
-          <tr key={f.uuid}>
-            <td style={{ ...td, fontFamily: "'IBM Plex Mono', monospace" }}>
-              <a style={{ color: T.ink, cursor: "pointer", fontWeight: 600 }} onClick={() => setPreviewing(f)}>{f.id}</a>
-            </td>
-            <td style={td}>{cli(f.clientId)?.societe}</td>
-            <td style={{ ...td, color: proj(f.projetId) ? T.ink : T.inkSoft }}>{proj(f.projetId)?.nom || "—"}</td>
-            <td style={{ ...td, fontFamily: "'IBM Plex Mono', monospace" }}>{f.echeance}</td>
-            <td style={{ ...td, fontFamily: "'IBM Plex Mono', monospace" }}>{fmt(totals(f.lignes, f.remiseGlobale).ttc)}</td>
-            <td style={td}>
-              <Badge statut={f.statut} />
-              {f.projetTermine && (
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 4, marginLeft: 6, fontSize: 11, color: T.teal }}>
-                  <CheckCircle2 size={12} /> Terminé
+        {list.map((f) => {
+          const ttc = totals(f.lignes, f.remiseGlobale).ttc;
+          const pct = ttc > 0 ? Math.min(100, Math.round((Number(f.regle || 0) / ttc) * 100)) : 0;
+          const late = isOverdue(f);
+          return (
+            <tr key={f.uuid} onClick={() => setPreviewing(f)}>
+              <td style={{ ...td, fontFamily: "'IBM Plex Mono', monospace", fontWeight: 600 }}>{f.id}</td>
+              <td style={td}>
+                <div style={{ fontWeight: 600 }}>{cli(f.clientId)?.societe || cli(f.clientId)?.nom || "—"}</div>
+                {cli(f.clientId)?.societe && <div style={{ fontSize: 12, color: T.inkSoft }}>{cli(f.clientId)?.nom}</div>}
+              </td>
+              <td style={{ ...td, color: proj(f.projetId) ? T.ink : T.inkSoft }}>{proj(f.projetId)?.nom || "—"}</td>
+              <td style={{ ...td, fontFamily: "'IBM Plex Mono', monospace", color: late ? T.brick : undefined, fontWeight: late ? 600 : undefined }}>
+                {f.echeance ? new Date(f.echeance).toLocaleDateString("fr-FR") : "—"}
+              </td>
+              <td style={{ ...td, fontFamily: "'IBM Plex Mono', monospace", fontWeight: 600, textAlign: "right" }}>{fmt(ttc)}</td>
+              <td style={{ ...td, minWidth: 110 }}>
+                <Progress percent={pct} size="small" strokeColor={pct >= 100 ? T.teal : T.secondary} showInfo={false} style={{ margin: 0 }} />
+                <div style={{ fontSize: 11.5, color: T.inkSoft }}>{pct} %</div>
+              </td>
+              <td style={td}>
+                <Badge statut={f.statut} />
+                {f.projetTermine && (
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 4, marginLeft: 6, fontSize: 11, color: T.teal }}>
+                    <CheckCircle2 size={12} /> Terminé
+                  </span>
+                )}
+              </td>
+              <td style={{ ...td, textAlign: "right" }}>
+                <span onClick={(e) => e.stopPropagation()} style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
+                  {canManage && f.statut !== "Payée" && f.statut !== "Annulée" && (
+                    <Btn variant="ghost" small icon={Wallet} onClick={() => setPaying(f)}>Encaisser</Btn>
+                  )}
+                  <Dropdown menu={rowMenu(f)} trigger={["click"]} placement="bottomRight">
+                    <Button type="text" size="small" icon={<MoreHorizontal size={16} />} aria-label="Plus d'actions" />
+                  </Dropdown>
                 </span>
-              )}
-            </td>
-            <td style={td}>
-              <div style={{ display: "flex", gap: 6, justifyContent: "flex-end", flexWrap: "wrap" }}>
-                <Btn variant="ghost" small onClick={() => setPreviewing(f)}>Aperçu</Btn>
-                {canManage && f.statut !== "Payée" && f.statut !== "Annulée" && (
-                  <Btn variant="ghost" small onClick={() => setPaying(f)}>Enregistrer paiement</Btn>
-                )}
-                {canManage && canRemind(f) && (
-                  <Btn variant="ghost" small icon={MessageCircle} onClick={() => setReminding(f)}>Relancer</Btn>
-                )}
-                {canManage && f.statut === "Payée" && !f.projetTermine && (
-                  <Btn variant="ghost" small icon={CheckCircle2} onClick={() => marquerTermine(f)}>Marquer terminé</Btn>
-                )}
-                <Btn variant="ghost" small icon={Printer} onClick={() => onPrint(f, "facture", cli(f.clientId))}>PDF</Btn>
-                {canDelete && (
-                  <Btn variant="danger" small icon={Trash2} onClick={() => setDeleting(f)}>Supprimer</Btn>
-                )}
-              </div>
-            </td>
-          </tr>
-        ))}
+              </td>
+            </tr>
+          );
+        })}
       </TableShell>
 
       {previewing && (

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Input, Switch } from "antd";
 import { T } from "../lib/theme";
-import { Card, Field, Btn } from "./ui";
+import { Card, Field, Btn, PageHeader } from "./ui";
 
 export function Parametres({ entreprise, onSaveParametres, notify, canEdit = true }) {
   const [form, setForm] = useState(entreprise);
@@ -20,6 +20,8 @@ export function Parametres({ entreprise, onSaveParametres, notify, canEdit = tru
   };
 
   return (
+    <div>
+    <PageHeader title="Paramètres" subtitle="Numérotation des documents, TVA par défaut et préférences de facturation." />
     <Card style={{ padding: 24, maxWidth: 560 }}>
       <fieldset disabled={!canEdit} style={{ border: "none", padding: 0, margin: 0 }}>
         <div className="grid-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
@@ -62,5 +64,6 @@ export function Parametres({ entreprise, onSaveParametres, notify, canEdit = tru
         </p>
       </div>
     </Card>
+    </div>
   );
 }

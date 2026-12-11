@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Button, Checkbox, Input } from "antd";
+import { Avatar, Button, Checkbox, Input } from "antd";
 import {
   Handshake, Users, UserCheck, ClipboardList, FileSignature,
   Plus, Pencil, Trash2, X, Mail, Phone, Building2, Link2, FolderKanban,
@@ -9,7 +9,7 @@ import { T } from "../lib/theme";
 import { td } from "../lib/tableStyles";
 import { alerteTache, SEUIL_ALERTE_JOURS } from "../lib/helpers";
 import { SITE_URL } from "../lib/siteUrl";
-import { TableShell, Btn, Modal, Field, Select, Badge, Card, EmptyState, KpiBar, Timeline, DateInput } from "./ui";
+import { TableShell, Btn, Modal, Field, Select, Badge, Card, EmptyState, KpiBar, Timeline, DateInput, PageHeader, DetailDrawer } from "./ui";
 
 export const TYPES_PROJET = ["Design graphique", "Développement web", "Audiovisuel", "Marketing", "Rédaction", "Autre"];
 export const TYPES_CONTRAT = ["Prestation de service", "Sous-traitance", "Freelance", "Partenariat"];
@@ -140,34 +140,51 @@ export function Prestataires({ projets, prestataires, liens, taches = [], contra
 
   return (
     <div>
+      <PageHeader
+        title="Prestataires"
+        subtitle="Les partenaires à qui vous confiez des missions : affectations, tâches, contrats et accès à leur espace."
+        actions={canManage && <Btn icon={Plus} onClick={() => setEditing({ nom: "", societe: "", email: "", tel: "", notes: "", typeProjet: TYPES_PROJET[0], typeContrat: TYPES_CONTRAT[0] })}>Nouveau prestataire</Btn>}
+      />
       <KpiBar items={kpis} />
-      <TableShell headers={["Nom", "Société", "Type de projet", "Type de contrat", "Projets", "Compte", ""]} onSearch={setQ}
+      <TableShell headers={["Prestataire", "Expertise", "Contrat", "Missions", "Espace", ""]} onSearch={setQ}
         searchPlaceholder="Rechercher un prestataire…"
-        action={canManage && <Btn icon={Plus} onClick={() => setEditing({ nom: "", societe: "", email: "", tel: "", notes: "", typeProjet: TYPES_PROJET[0], typeContrat: TYPES_CONTRAT[0] })}>Nouveau prestataire</Btn>}>
+        count={list.length}>
         {list.length === 0 && (
-          <tr><td colSpan={7}><EmptyState icon={Handshake} title="Aucun prestataire" subtitle="Ajoutez les partenaires à qui vous confiez une partie de vos projets." /></td></tr>
+          <tr><td colSpan={6}><EmptyState icon={Handshake} title={q ? "Aucun résultat" : "Aucun prestataire"} subtitle={q ? "Modifiez la recherche." : "Ajoutez les partenaires à qui vous confiez une partie de vos projets."} /></td></tr>
         )}
-        {list.map((p) => (
-          <tr key={p.id}>
-            <td style={{ ...td, fontWeight: 600 }}>
-              <a style={{ color: T.ink, cursor: "pointer" }} onClick={() => setDetail(p)}>{p.nom}</a>
-            </td>
-            <td style={td}>{p.societe || "—"}</td>
-            <td style={td}><TypeBadge label={p.typeProjet} tone={TYPE_PROJET_TONE[p.typeProjet]} /></td>
-            <td style={td}><TypeBadge label={p.typeContrat} tone={TYPE_CONTRAT_TONE[p.typeContrat]} /></td>
-            <td style={{ ...td, fontFamily: "'IBM Plex Mono', monospace" }}>{liensDe(p.id).length}</td>
-            <td style={td}>{p.userId ? (
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11.5, color: T.teal, fontWeight: 600 }}>
-                <UserCheck size={13} />Lié
-              </span>
-            ) : <span style={{ fontSize: 11.5, color: T.inkSoft }}>—</span>}</td>
-            <td style={{ ...td, textAlign: "right" }}>
-              {canManage && <Btn variant="ghost" small icon={Pencil} onClick={() => setEditing(p)}>Modifier</Btn>}{" "}
-              <Btn variant="ghost" small onClick={() => setDetail(p)}>Voir</Btn>{" "}
-              {canDelete && <Btn variant="danger" small icon={Trash2} onClick={() => setDeleting(p)}>Supprimer</Btn>}
-            </td>
-          </tr>
-        ))}
+        {list.map((p) => {
+          const alertes = tachesDe(p.id).filter((t) => alerteTache(t)).length;
+          return (
+            <tr key={p.id} onClick={() => setDetail(p)}>
+              <td style={td}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <Avatar size={34} style={{ background: T.secondarySoft, color: T.accent, fontWeight: 700, flexShrink: 0 }}>{(p.nom || "?")[0].toUpperCase()}</Avatar>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 600, color: T.ink }}>{p.nom}</div>
+                    <div style={{ fontSize: 12, color: T.inkSoft }}>{p.societe || "Indépendant"}</div>
+                  </div>
+                </div>
+              </td>
+              <td style={td}><TypeBadge label={p.typeProjet} tone={TYPE_PROJET_TONE[p.typeProjet]} /></td>
+              <td style={td}><TypeBadge label={p.typeContrat} tone={TYPE_CONTRAT_TONE[p.typeContrat]} /></td>
+              <td style={{ ...td, fontSize: 12.5 }}>
+                {liensDe(p.id).length} projet{liensDe(p.id).length > 1 ? "s" : ""} · {tachesDe(p.id).length} tâche{tachesDe(p.id).length > 1 ? "s" : ""}
+                {alertes > 0 && <div style={{ fontSize: 11.5, color: T.brick }}>{alertes} en alerte</div>}
+              </td>
+              <td style={td}>{p.userId ? (
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: T.teal, fontWeight: 600 }}>
+                  <UserCheck size={13} />Connecté
+                </span>
+              ) : <span style={{ fontSize: 12, color: T.inkSoft }}>Non invité</span>}</td>
+              <td style={{ ...td, textAlign: "right" }}>
+                <span onClick={(e) => e.stopPropagation()} style={{ display: "inline-flex", gap: 4 }}>
+                  {canManage && <Btn variant="ghost" small icon={Pencil} onClick={() => setEditing(p)}>Modifier</Btn>}
+                  {canDelete && <Button type="text" size="small" danger icon={<Trash2 size={15} />} onClick={() => setDeleting(p)} aria-label="Supprimer" />}
+                </span>
+              </td>
+            </tr>
+          );
+        })}
       </TableShell>
 
       {editing && (
@@ -177,7 +194,19 @@ export function Prestataires({ projets, prestataires, liens, taches = [], contra
       )}
 
       {detail && (
-        <Modal title={detail.nom} onClose={() => setDetail(null)} wide>
+        <DetailDrawer
+          onClose={() => setDetail(null)}
+          width={760}
+          title={detail.nom}
+          subtitle={[detail.societe, detail.email].filter(Boolean).join(" · ") || "Indépendant"}
+          tags={<><TypeBadge label={detail.typeProjet} tone={TYPE_PROJET_TONE[detail.typeProjet]} /><TypeBadge label={detail.typeContrat} tone={TYPE_CONTRAT_TONE[detail.typeContrat]} /></>}
+          stats={[
+            { label: "Projets", value: String(liensDe(detail.id).length) },
+            { label: "Tâches", value: String(tachesDe(detail.id).length) },
+            { label: "Terminées", value: String(tachesDe(detail.id).filter((t) => t.statut === "Terminée").length), tone: T.teal },
+            { label: "Contrats", value: String(contratsDe(detail.id).length) },
+          ]}
+        >
           <PrestataireDetail
             prestataire={detail}
             projetsLies={liensDe(detail.id)}
@@ -194,7 +223,7 @@ export function Prestataires({ projets, prestataires, liens, taches = [], contra
             onSaveTache={saveTacheHandler}
             onDeleteTache={deleteTacheHandler}
           />
-        </Modal>
+        </DetailDrawer>
       )}
 
       {deleting && (

@@ -1,19 +1,21 @@
 import React from "react";
-import { Card, Col, Row, Statistic } from "antd";
-import { T } from "../../lib/theme";
+import { Card, Col, Row } from "antd";
+import { T, alpha } from "../../lib/theme";
+import { useIsMobile } from "../../lib/useIsMobile";
 
-// Indicateurs clés -> antd Statistic dans des Card, grille responsive.
+// Indicateurs clés : tuile d'icône teintée, valeur en grand, contexte en dessous.
+// Cliquable -> filtre la liste ; `active` met en évidence le filtre courant.
 export function KpiBar({ items = [] }) {
+  const isMobile = useIsMobile();
   if (!items || items.length === 0) return null;
   const n = items.length;
-  // Grille équilibrée : 6 -> 3×2 (6 sur très grand écran), 5 -> une ligne souple, sinon 24/n
   const colProps = n === 5
-    ? { flex: "1 1 180px" }
+    ? { xs: 12, md: 8, xl: { flex: "1 1 0" } }
     : n === 6
-      ? { xs: 24, sm: 12, lg: 8, xxl: 4 }
-      : { xs: 24, sm: 12, lg: n >= 4 ? 6 : Math.floor(24 / n) };
+      ? { xs: 12, lg: 8, xxl: 4 }
+      : { xs: 12, lg: n >= 4 ? 6 : Math.floor(24 / n) };
   return (
-    <Row gutter={[14, 14]} style={{ marginBottom: 20 }}>
+    <Row gutter={[12, 12]} style={{ marginBottom: 20 }}>
       {items.map((k, i) => {
         const Icon = k.icon;
         const tone = k.tone || T.ink;
@@ -23,20 +25,19 @@ export function KpiBar({ items = [] }) {
               hoverable={Boolean(k.onClick)}
               onClick={k.onClick}
               size="small"
-              style={{ borderInlineStart: `4px solid ${tone}`, height: "100%" }}
-              styles={{ body: { padding: "14px 16px" } }}
+              style={{ height: "100%", borderColor: k.active ? tone : undefined, boxShadow: k.active ? `0 0 0 1px ${tone}` : undefined }}
+              styles={{ body: { padding: isMobile ? "10px 12px" : "14px 16px", display: "flex", gap: isMobile ? 10 : 12, alignItems: "flex-start" } }}
             >
-              <Statistic
-                title={
-                  <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                    <span>{k.label}</span>
-                    {Icon && <Icon size={16} color={tone} />}
-                  </span>
-                }
-                value={k.value}
-                styles={{ content: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700 } }}
-              />
-              {k.sub && <div style={{ fontSize: 11.5, color: T.inkSoft, marginTop: 4 }}>{k.sub}</div>}
+              {Icon && (
+                <span style={{ width: isMobile ? 30 : 38, height: isMobile ? 30 : 38, borderRadius: isMobile ? 8 : 10, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: alpha(tone, 14), color: tone }}>
+                  <Icon size={isMobile ? 15 : 18} />
+                </span>
+              )}
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 12, color: T.inkSoft, lineHeight: 1.3 }}>{k.label}</div>
+                <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: isMobile ? 17 : 22, lineHeight: 1.25, color: T.ink, marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{k.value}</div>
+                {k.sub && !isMobile && <div style={{ fontSize: 11.5, color: T.inkSoft, marginTop: 2 }}>{k.sub}</div>}
+              </div>
             </Card>
           </Col>
         );

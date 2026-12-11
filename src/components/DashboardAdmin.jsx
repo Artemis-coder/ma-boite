@@ -4,7 +4,7 @@ import { DollarSign, PieChart, Receipt, AlertTriangle, FileText, CheckCircle2 } 
 import { T, fmt, PALETTES } from "../lib/theme";
 import { useTheme } from "../lib/useTheme";
 import { montantEncaisseTotal, montantPaiementsPartiels } from "../lib/helpers";
-import { Card, Badge, KpiBar } from "./ui";
+import { Badge, Card, KpiBar, SectionCard } from "./ui";
 
 const MOIS_FR = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"];
 
@@ -59,10 +59,7 @@ export function DashboardAdmin({ factures, devis, clients, setView }) {
       <KpiBar items={kpis} />
 
       <div className="grid-dash" style={{ display: "grid", gridTemplateColumns: "1.6fr 1fr", gap: 16 }}>
-        <Card style={{ padding: "20px 22px" }}>
-          <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 14.5, fontWeight: 600, marginBottom: 14 }}>
-            Évolution du chiffre d'affaires (6 derniers mois)
-          </div>
+        <SectionCard title={<>Évolution du chiffre d'affaires (6 derniers mois)</>}>
           <ResponsiveContainer width="100%" height={220}>
             <LineChart data={historique}>
               <defs>
@@ -79,12 +76,9 @@ export function DashboardAdmin({ factures, devis, clients, setView }) {
               <Line type="monotone" dataKey="ca" stroke={P.secondary} strokeWidth={2.5} dot={{ r: 3, fill: P.secondary, strokeWidth: 0 }} activeDot={{ r: 5, fill: P.secondary, stroke: P.paper, strokeWidth: 2 }} />
             </LineChart>
           </ResponsiveContainer>
-        </Card>
+        </SectionCard>
 
-        <Card style={{ padding: "20px 22px" }}>
-          <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 14.5, fontWeight: 600, marginBottom: 14 }}>
-            Dernières factures
-          </div>
+        <SectionCard title={<>Dernières factures</>}>
           {factures.length === 0 && <div style={{ fontSize: 12.5, color: T.inkSoft }}>Aucune facture pour le moment.</div>}
           {factures.slice(0, 5).map((f) => (
             <div key={f.uuid} onClick={() => setView("factures")} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "9px 0", borderBottom: `1px solid ${T.line}`, cursor: "pointer" }}>
@@ -95,7 +89,7 @@ export function DashboardAdmin({ factures, devis, clients, setView }) {
               <Badge statut={f.statut} />
             </div>
           ))}
-        </Card>
+        </SectionCard>
       </div>
     </div>
   );

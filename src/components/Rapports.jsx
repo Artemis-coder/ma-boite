@@ -6,7 +6,7 @@ import { useTheme } from "../lib/useTheme";
 import { td } from "../lib/tableStyles";
 import { totals, montantEncaisseTotal } from "../lib/helpers";
 import { exportCSV, exportExcel, exportRapportPDF } from "../lib/exports";
-import { Card, Btn, EmptyState, KpiBar } from "./ui";
+import { Card, Btn, EmptyState, KpiBar, PageHeader } from "./ui";
 
 const MOIS_FR = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"];
 
@@ -95,6 +95,7 @@ export function Rapports({ factures, clients, entreprise, notify }) {
 
   return (
     <div>
+      <PageHeader title="Rapports" subtitle="Analysez vos ventes, vos clients et vos performances sur la période." />
       <KpiBar items={kpis} />
 
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 20 }}>
@@ -141,7 +142,7 @@ export function Rapports({ factures, clients, entreprise, notify }) {
               <XAxis type="number" tick={{ fontSize: 11, fill: P.inkSoft }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v / 1000}k`} />
               <YAxis type="category" dataKey="nom" tick={{ fontSize: 11, fill: P.inkSoft }} axisLine={false} tickLine={false} width={90} />
               <Tooltip formatter={(v) => fmt(v)} contentStyle={tooltipStyle} cursor={{ fill: P.hover }} />
-              <Bar dataKey="total" radius={[0, 6, 6, 0]}>
+              <Bar dataKey="total" radius={[0, 6, 6, 0]} maxBarSize={32}>
                 {topClients.map((entry) => (
                   <Cell key={entry.nom} fill={P.secondary} />
                 ))}

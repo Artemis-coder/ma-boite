@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Input } from "antd";
 import { T } from "../lib/theme";
-import { Card, Field, Btn, Select } from "./ui";
+import { Card, Field, Btn, Select, PageHeader } from "./ui";
 
 export function Entreprise({ entreprise, onSaveProfil, uploadLogo, notify, canEdit = true }) {
   const [form, setForm] = useState(entreprise);
@@ -35,6 +35,8 @@ export function Entreprise({ entreprise, onSaveProfil, uploadLogo, notify, canEd
   };
 
   return (
+    <div>
+    <PageHeader title="Entreprise" subtitle="Identité, coordonnées et logo affichés sur vos devis et factures." />
     <Card style={{ padding: 24, maxWidth: 640 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 22 }}>
         <div style={{ width: 64, height: 64, background: T.goldSoft, border: `1px solid ${T.line}`, borderRadius: 16, display: "flex", alignItems: "center", justifyContent: "center", color: T.accent, fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 22, overflow: "hidden", flexShrink: 0 }}>
@@ -79,5 +81,6 @@ export function Entreprise({ entreprise, onSaveProfil, uploadLogo, notify, canEd
         <p style={{ fontSize: 12, color: T.inkSoft }}>Seul un Administrateur peut modifier les informations de l'entreprise.</p>
       )}
     </Card>
+    </div>
   );
 }

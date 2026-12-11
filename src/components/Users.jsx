@@ -3,7 +3,7 @@ import { Checkbox, Input } from "antd";
 import { UserPlus, X, Copy, MessageCircle, Check, Clock, Mail, RefreshCw, AlertTriangle, Users as UsersIcon, UserCheck, Trash2, Shield, ShieldOff, Lock, Unlock, UserX } from "lucide-react";
 import { T } from "../lib/theme";
 import { td } from "../lib/tableStyles";
-import { Card, Field, Btn, Select, Modal, KpiBar, Badge } from "./ui";
+import { Card, Field, Btn, Select, Modal, KpiBar, Badge, PageHeader } from "./ui";
 import { SITE_URL } from "../lib/siteUrl";
 
 const ROLE_LABELS = {
@@ -124,6 +124,7 @@ export function Users({
 
   return (
     <div>
+      <PageHeader title="Utilisateurs" subtitle="Gérez qui accède à votre espace et avec quel rôle." />
       <KpiBar items={[
         { label: "Utilisateurs", value: `${totalUsers}`, sub: "Comptes de l'entreprise", tone: T.ink, icon: UsersIcon },
         { label: "Prestataires", value: `${totalPrestataires}`, sub: "Partenaires enregistrés", tone: T.accent, icon: UserCheck },

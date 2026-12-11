@@ -5,7 +5,7 @@ import { LineChart, Line, Area, BarChart, Bar, XAxis, YAxis, ResponsiveContainer
 import { T, fmt, PALETTES } from "../lib/theme";
 import { useTheme } from "../lib/useTheme";
 import { td } from "../lib/tableStyles";
-import { Card, Btn, Modal, Field, Select, TableShell, EmptyState, KpiBar, DateInput } from "./ui";
+import { Card, Btn, Modal, Field, Select, TableShell, EmptyState, KpiBar, DateInput, PageHeader } from "./ui";
 
 const CATEGORIES = [
   "Loyer", "Salaires", "Achats & fournitures", "Transport & carburant",
@@ -138,7 +138,8 @@ export function Finance({ paiements, depenses, clients, saveDepense, deleteDepen
 
   return (
     <div>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
+      <PageHeader title="Finance" subtitle="Trésorerie, encaissements et dépenses : où en est votre entreprise." actions={
+      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
         <Btn variant="ghost" small icon={ChevronLeft}
           onClick={() => annIdx < annees.length - 1 && setAnnee(annees[annIdx + 1])}
           disabled={annee === "Toutes" || annIdx >= annees.length - 1}>{""}</Btn>
@@ -150,7 +151,7 @@ export function Finance({ paiements, depenses, clients, saveDepense, deleteDepen
         <Btn variant="ghost" small icon={ChevronRight}
           onClick={() => annIdx > 0 && setAnnee(annees[annIdx - 1])}
           disabled={annee === "Toutes" || annIdx <= 0}>{""}</Btn>
-      </div>
+      </div>} />
 
       <KpiBar items={kpis} />
 
@@ -192,7 +193,7 @@ export function Finance({ paiements, depenses, clients, saveDepense, deleteDepen
                 <XAxis dataKey="mode" tick={{ fontSize: 10, fill: P.inkSoft }} axisLine={{ stroke: P.line }} tickLine={false} interval={0} angle={-25} textAnchor="end" height={50} />
                 <YAxis tick={{ fontSize: 11, fill: P.inkSoft }} axisLine={false} tickLine={false} width={40} tickFormatter={(v) => `${v / 1000}k`} />
                 <Tooltip formatter={(v) => fmt(v)} contentStyle={tooltipStyle} cursor={{ fill: P.hover }} />
-                <Bar dataKey="total" radius={[6, 6, 0, 0]}>
+                <Bar dataKey="total" radius={[6, 6, 0, 0]} maxBarSize={56}>
                   {parMode.map((entry) => (
                     <Cell key={entry.mode} fill={MODE_COLORS[entry.mode] || P.teal} />
                   ))}
@@ -210,7 +211,7 @@ export function Finance({ paiements, depenses, clients, saveDepense, deleteDepen
                 <XAxis dataKey="categorie" tick={{ fontSize: 10, fill: P.inkSoft }} axisLine={{ stroke: P.line }} tickLine={false} interval={0} angle={-25} textAnchor="end" height={50} />
                 <YAxis tick={{ fontSize: 11, fill: P.inkSoft }} axisLine={false} tickLine={false} width={40} tickFormatter={(v) => `${v / 1000}k`} />
                 <Tooltip formatter={(v) => fmt(v)} contentStyle={tooltipStyle} cursor={{ fill: P.hover }} />
-                <Bar dataKey="total" radius={[6, 6, 0, 0]}>
+                <Bar dataKey="total" radius={[6, 6, 0, 0]} maxBarSize={56}>
                   {parCategorie.map((entry, index) => (
                     <Cell key={entry.categorie} fill={CAT_COLORS[index % CAT_COLORS.length]} />
                   ))}

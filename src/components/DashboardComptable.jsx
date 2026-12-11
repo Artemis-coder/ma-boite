@@ -4,7 +4,7 @@ import { DollarSign, PieChart, FileText, CheckCircle2, Receipt, AlertTriangle } 
 import { T, fmt, PALETTES } from "../lib/theme";
 import { useTheme } from "../lib/useTheme";
 import { montantEncaisseTotal, montantPaiementsPartiels } from "../lib/helpers";
-import { Card, Badge, KpiBar } from "./ui";
+import { Badge, Card, KpiBar, SectionCard } from "./ui";
 
 const MOIS_FR = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"];
 
@@ -58,10 +58,7 @@ export function DashboardComptable({ devis, factures, clients, setView }) {
       <KpiBar items={kpis} />
 
       <div className="grid-dash" style={{ display: "grid", gridTemplateColumns: "1.6fr 1fr", gap: 16 }}>
-        <Card style={{ padding: "20px 22px" }}>
-          <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 14.5, fontWeight: 600, marginBottom: 14 }}>
-            Encaissements (6 derniers mois)
-          </div>
+        <SectionCard title={<>Encaissements (6 derniers mois)</>}>
           <ResponsiveContainer width="100%" height={220}>
             <LineChart data={historique}>
               <defs>
@@ -78,12 +75,9 @@ export function DashboardComptable({ devis, factures, clients, setView }) {
               <Line type="monotone" dataKey="ca" stroke={P.teal} strokeWidth={2.5} dot={{ r: 3, fill: P.teal, strokeWidth: 0 }} activeDot={{ r: 5, fill: P.teal, stroke: P.paper, strokeWidth: 2 }} />
             </LineChart>
           </ResponsiveContainer>
-        </Card>
+        </SectionCard>
 
-        <Card style={{ padding: "20px 22px" }}>
-          <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 14.5, fontWeight: 600, marginBottom: 14 }}>
-            Devis à vérifier
-          </div>
+        <SectionCard title={<>Devis à vérifier</>}>
           {devisEnAttente.length === 0 && <div style={{ fontSize: 12.5, color: T.inkSoft }}>Aucun devis en attente de réponse.</div>}
           {devisEnAttente.slice(0, 6).map((d) => (
             <div key={d.uuid} onClick={() => setView("devis")} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "9px 0", borderBottom: `1px solid ${T.line}`, cursor: "pointer" }}>
@@ -97,7 +91,7 @@ export function DashboardComptable({ devis, factures, clients, setView }) {
           <p style={{ fontSize: 11, color: T.inkSoft, marginTop: 12, lineHeight: 1.6 }}>
             Consultation uniquement — la création et la modification des devis restent réservées à l'Administrateur et au Commercial.
           </p>
-        </Card>
+        </SectionCard>
       </div>
     </div>
   );

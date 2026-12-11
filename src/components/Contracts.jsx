@@ -3,7 +3,7 @@ import { Avatar, Card as AntCard, Input, Segmented } from "antd";
 import { Bot, CheckCircle2, Copy, Download, FilePlus2, FileText, FolderOpen, MessageCircle, Pencil, Plus, Save, Send, ShieldCheck, Sparkles, Upload, Layers, FileX, Trash2 } from "lucide-react";
 import { T, fmt } from "../lib/theme";
 import { totals } from "../lib/helpers";
-import { Btn, EmptyState, Field, KpiBar, Modal, Select, TableShell, Badge } from "./ui";
+import { Btn, EmptyState, Field, KpiBar, Modal, Select, TableShell, Badge, PageHeader } from "./ui";
 import { td } from "../lib/tableStyles";
 import { downloadContractPdf, downloadContractDocument } from "../lib/contractPdf";
 
@@ -33,6 +33,7 @@ const frenchDate = (value) => value ? new Intl.DateTimeFormat("fr-FR", { day: "n
 
 export function Contracts({ templates, contracts, clients, factures, devis, projets, prestataires = [], entreprise, saveTemplate, uploadTemplateSource, suggestTemplateFromSource, suggestContractFields, saveContract, updateContract, updateStatus, deleteContract, notify, uploadContractDocument, getContractDocuments }) {
   const [section, setSection] = useState("contracts");
+  const [q, setQ] = useState("");
   const [editingTemplate, setEditingTemplate] = useState(null);
   const [building, setBuilding] = useState(null);
   const [editingContract, setEditingContract] = useState(null);
@@ -143,55 +144,61 @@ export function Contracts({ templates, contracts, clients, factures, devis, proj
 
   return (
     <div>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 14, marginBottom: 18, flexWrap: "wrap" }}>
-        <div>
-          <h2 style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontSize: 21 }}>Contrats</h2>
-          <p style={{ margin: "5px 0 0", color: T.inkSoft, fontSize: 13 }}>Modèles privés, contrats finalisés et suivi de signature.</p>
-        </div>
-        <Btn icon={section === "templates" ? Plus : FilePlus2} onClick={() => section === "templates" ? setEditingTemplate({ contenu: DEFAULT_TEMPLATE, nom: "", typeService: "", sourcePath: "" }) : setCreationMode("choose")}>
+      <PageHeader
+        title="Contrats"
+        subtitle="Modèles privés, contrats finalisés et suivi de signature."
+        actions={<Btn icon={section === "templates" ? Plus : FilePlus2} onClick={() => section === "templates" ? setEditingTemplate({ contenu: DEFAULT_TEMPLATE, nom: "", typeService: "", sourcePath: "" }) : setCreationMode("choose")}>
           {section === "templates" ? "Nouveau modèle" : "Nouveau contrat"}
-        </Btn>
-      </div>
-      <Segmented value={section} onChange={setSection} style={{ marginBottom: 16 }}
-        options={[{ id: "contracts", label: "Contrats", icon: FileText }, { id: "templates", label: "Modèles", icon: FolderOpen }].map(({ id, label, icon: Icon }) => ({ value: id, label: <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Icon size={14} />{label}</span> }))} />
+        </Btn>}
+        extra={<Segmented value={section} onChange={(v) => { setSection(v); setQ(""); }} style={{ marginTop: 12, display: "flex", width: "fit-content" }}
+          options={[{ id: "contracts", label: `Contrats (${contracts.length})`, icon: FileText }, { id: "templates", label: `Modèles (${templates.length})`, icon: FolderOpen }].map(({ id, label, icon: Icon }) => ({ value: id, label: <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Icon size={14} />{label}</span> }))} />}
+      />
 
-      {section === "contracts" ? (
+      {section === "contracts" ? (() => {
+        const n = q.trim().toLowerCase();
+        const rows = contracts.filter((c) => !n || [c.titre, c.typeService, client(c.clientId)?.societe, client(c.clientId)?.nom, prestataire(c.prestataireId)?.nom].filter(Boolean).join(" ").toLowerCase().includes(n));
+        return (
         <>
         <KpiBar items={contratsKpis} />
-        <TableShell headers={["Contrat", "Client", "Prestataire", "Service", "Créé le", "Statut", ""]} onSearch={() => {}} searchPlaceholder="Rechercher un contrat…">
-          {contracts.length === 0 && <tr><td colSpan={7}><EmptyState icon={FileText} title="Aucun contrat" subtitle="Créez un contrat à partir d'un modèle enregistré." /></td></tr>}
-          {contracts.map((contract) => <tr key={contract.id}>
+        <TableShell key="c" headers={["Contrat", "Partie", "Service", "Créé le", "Statut", ""]} onSearch={setQ} searchPlaceholder="Titre, client, prestataire…" count={rows.length}>
+          {rows.length === 0 && <tr><td colSpan={6}><EmptyState icon={FileText} title={n ? "Aucun résultat" : "Aucun contrat"} subtitle={n ? "Modifiez la recherche." : "Créez un contrat à partir d'un modèle ou importez un PDF."} action={!n && <Btn icon={FilePlus2} onClick={() => setCreationMode("choose")}>Nouveau contrat</Btn>} /></td></tr>}
+          {rows.map((contract) => <tr key={contract.id} onClick={() => setViewing(contract)}>
             <td style={{ ...td, fontWeight: 600 }}>{contract.titre}</td>
-            <td style={td}>{client(contract.clientId)?.societe || client(contract.clientId)?.nom || "—"}</td>
-            <td style={td}>{prestataire(contract.prestataireId)?.nom || "—"}</td>
-            <td style={td}>{contract.typeService || "—"}</td>
-            <td style={{ ...td, fontFamily: "'IBM Plex Mono', monospace" }}>{contract.createdAt?.slice(0, 10)}</td>
+            <td style={td}>
+              <div>{client(contract.clientId)?.societe || client(contract.clientId)?.nom || "—"}</div>
+              {prestataire(contract.prestataireId) && <div style={{ fontSize: 12, color: T.inkSoft }}>Prestataire : {prestataire(contract.prestataireId).nom}</div>}
+            </td>
+            <td style={td}>{contract.typeService || <span style={{ color: T.inkSoft }}>—</span>}</td>
+            <td style={{ ...td, fontFamily: "'IBM Plex Mono', monospace" }}>{contract.createdAt ? new Date(contract.createdAt).toLocaleDateString("fr-FR") : "—"}</td>
             <td style={td}><Badge statut={contract.statut} /></td>
             <td style={{ ...td, textAlign: "right" }}>
-              <Btn variant="ghost" small icon={Pencil} onClick={() => editContract(contract)}>Modifier</Btn>{" "}
-              <Btn variant="ghost" small icon={Trash2} onClick={() => setConfirmingDelete(contract)} style={{ color: T.brick }} />
-              <Btn variant="ghost" small onClick={() => setViewing(contract)}>Ouvrir</Btn>
+              <span onClick={(e) => e.stopPropagation()} style={{ display: "inline-flex", gap: 4 }}>
+                <Btn variant="ghost" small icon={Pencil} onClick={() => editContract(contract)}>Modifier</Btn>
+                <Btn variant="ghost" small icon={Trash2} onClick={() => setConfirmingDelete(contract)} style={{ color: T.brick }} />
+              </span>
             </td>
           </tr>)}
         </TableShell>
         </>
-      ) : (
+        );
+      })() : (() => {
+        const n = q.trim().toLowerCase();
+        const rows = templates.filter((t) => !n || [t.nom, t.typeService].filter(Boolean).join(" ").toLowerCase().includes(n));
+        return (
         <>
         <KpiBar items={modelesKpis} />
-        <TableShell headers={["Modèle", "Type de service", "Source", "Mis à jour", ""]} onSearch={() => {}} searchPlaceholder="Rechercher un modèle…">
-          {templates.length === 0 && <tr><td colSpan={5}><EmptyState icon={FolderOpen} title="Aucun modèle" subtitle="Ajoutez votre premier modèle de contrat." /></td></tr>}
-          {templates.map((template) => <tr key={template.id}>
+        <TableShell key="t" headers={["Modèle", "Type de service", "Source", "Mis à jour", ""]} onSearch={setQ} searchPlaceholder="Rechercher un modèle…" count={rows.length}>
+          {rows.length === 0 && <tr><td colSpan={5}><EmptyState icon={FolderOpen} title={n ? "Aucun résultat" : "Aucun modèle"} subtitle={n ? "Modifiez la recherche." : "Ajoutez votre premier modèle de contrat."} /></td></tr>}
+          {rows.map((template) => <tr key={template.id} onClick={() => setEditingTemplate(template)}>
             <td style={{ ...td, fontWeight: 600 }}>{template.nom}</td><td style={td}>{template.typeService || "Non précisé"}</td>
-            <td style={td}>{template.sourcePath ? "PDF archivé" : "Éditeur interne"}</td><td style={td}>{template.updatedAt?.slice(0, 10)}</td>
-            <td style={{ ...td, textAlign: "right" }}><Btn variant="ghost" small icon={Pencil} onClick={() => setEditingTemplate(template)}>Modifier</Btn></td>
+            <td style={td}>{template.sourcePath ? "PDF archivé" : "Éditeur interne"}</td><td style={{ ...td, fontFamily: "'IBM Plex Mono', monospace" }}>{template.updatedAt ? new Date(template.updatedAt).toLocaleDateString("fr-FR") : "—"}</td>
+            <td style={{ ...td, textAlign: "right" }}><Btn variant="ghost" small icon={Pencil} onClick={(e) => { e?.stopPropagation?.(); setEditingTemplate(template); }}>Modifier</Btn></td>
           </tr>)}
         </TableShell>
         </>
-      )}
+        );
+      })()}
 
-      {editingTemplate && <Modal title={editingTemplate.id ? "Modifier le modèle" : "Nouveau modèle de contrat"} onClose={() => setEditingTemplate(null)} extraWide>
-        <TemplateEditor initial={editingTemplate} uploadTemplateSource={uploadTemplateSource} suggestTemplateFromSource={suggestTemplateFromSource} onSave={saveTemplateAndClose} notify={notify} />
-      </Modal>}
       {editingTemplate && <Modal title={editingTemplate.id ? "Modifier le modèle" : "Nouveau modèle de contrat"} onClose={() => setEditingTemplate(null)} extraWide>
         <TemplateEditor initial={editingTemplate} uploadTemplateSource={uploadTemplateSource} suggestTemplateFromSource={suggestTemplateFromSource} onSave={saveTemplateAndClose} notify={notify} />
       </Modal>}

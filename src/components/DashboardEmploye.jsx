@@ -3,7 +3,7 @@ import { BarChart, Bar, AreaChart, Area, XAxis, YAxis, ResponsiveContainer, Tool
 import { FileText, Clock, Receipt } from "lucide-react";
 import { T, fmt, PALETTES } from "../lib/theme";
 import { useTheme } from "../lib/useTheme";
-import { Card, Badge, KpiBar } from "./ui";
+import { Badge, Card, KpiBar, SectionCard } from "./ui";
 
 const MOIS_FR = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"];
 
@@ -68,10 +68,7 @@ export function DashboardEmploye({ devis, factures, clients, setView }) {
       <KpiBar items={kpis} />
 
       <div className="grid-dash" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }}>
-        <Card style={{ padding: "20px 22px" }}>
-          <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 14.5, fontWeight: 600, marginBottom: 14 }}>
-            Mes factures par statut
-          </div>
+        <SectionCard title={<>Mes factures par statut</>}>
           {statsFactures.length === 0 && <div style={{ fontSize: 12.5, color: T.inkSoft }}>Aucune facture pour le moment.</div>}
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={statsFactures}>
@@ -79,19 +76,16 @@ export function DashboardEmploye({ devis, factures, clients, setView }) {
               <XAxis dataKey="statut" tick={{ fontSize: 11, fill: P.inkSoft }} axisLine={{ stroke: P.line }} tickLine={false} />
               <YAxis tick={{ fontSize: 11, fill: P.inkSoft }} axisLine={false} tickLine={false} width={30} allowDecimals={false} />
               <Tooltip formatter={(v) => [`${v} factures`, ""]} contentStyle={tooltipStyle} cursor={{ fill: P.hover }} />
-              <Bar dataKey="valeur" radius={[6, 6, 0, 0]}>
+              <Bar dataKey="valeur" radius={[6, 6, 0, 0]} maxBarSize={56}>
                 {statsFactures.map((entry) => (
                   <Cell key={entry.statut} fill={STATUS_COLORS[entry.statut] || P.slate} />
                 ))}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
-        </Card>
+        </SectionCard>
 
-        <Card style={{ padding: "20px 22px" }}>
-          <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 14.5, fontWeight: 600, marginBottom: 14 }}>
-            Évolution mensuelle
-          </div>
+        <SectionCard title={<>Évolution mensuelle</>}>
           {historique.every((m) => m.devis === 0 && m.factures === 0) && (
             <div style={{ fontSize: 12.5, color: T.inkSoft }}>Aucune activité sur les 6 derniers mois.</div>
           )}
@@ -116,13 +110,10 @@ export function DashboardEmploye({ devis, factures, clients, setView }) {
               <Area name="Factures" type="monotone" dataKey="factures" stroke={P.teal} fill="url(#gradFactEmp)" strokeWidth={2} dot={{ r: 3, fill: P.teal, strokeWidth: 0 }} activeDot={{ r: 5, fill: P.teal, stroke: P.paper, strokeWidth: 2 }} />
             </AreaChart>
           </ResponsiveContainer>
-        </Card>
+        </SectionCard>
       </div>
 
-      <Card style={{ padding: "20px 22px" }}>
-        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 14.5, fontWeight: 600, marginBottom: 14 }}>
-          Mes derniers devis
-        </div>
+      <SectionCard title={<>Mes derniers devis</>}>
         {devis.length === 0 && <div style={{ fontSize: 12.5, color: T.inkSoft }}>Vous n'avez pas encore créé de devis.</div>}
         {devis.slice(0, 6).map((d) => (
           <div key={d.uuid} onClick={() => setView("devis")} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "9px 0", borderBottom: `1px solid ${T.line}`, cursor: "pointer" }}>
@@ -133,7 +124,7 @@ export function DashboardEmploye({ devis, factures, clients, setView }) {
             <Badge statut={d.statut} />
           </div>
         ))}
-      </Card>
+      </SectionCard>
     </div>
   );
 }

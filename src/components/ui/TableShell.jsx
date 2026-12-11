@@ -27,7 +27,7 @@ function parseRows(children) {
   return { rows, empty };
 }
 
-export function TableShell({ headers, children, onSearch, searchPlaceholder, action, items, renderCard, mobileEmpty }) {
+export function TableShell({ headers, children, onSearch, searchPlaceholder, action, filters, count, items, renderCard, mobileEmpty }) {
   const isMobile = useIsMobile();
   const showCards = isMobile && Boolean(renderCard);
   const { rows, empty } = showCards ? { rows: [], empty: null } : parseRows(children);
@@ -55,16 +55,22 @@ export function TableShell({ headers, children, onSearch, searchPlaceholder, act
   return (
     <Card styles={{ body: { padding: 0 } }} style={{ overflow: "hidden" }}>
       <div className="table-toolbar" style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "space-between", alignItems: "center", padding: "14px 16px" }}>
-        {onSearch ? (
-          <Input
-            allowClear
-            prefix={<Search size={14} style={{ opacity: 0.55 }} />}
-            onChange={(e) => onSearch(e.target.value)}
-            placeholder={searchPlaceholder}
-            style={{ flex: "1 1 220px", minWidth: 160, maxWidth: 320 }}
-          />
-        ) : <div />}
-        {action}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", flex: "1 1 auto", minWidth: 0 }}>
+          {onSearch && (
+            <Input
+              allowClear
+              prefix={<Search size={14} style={{ opacity: 0.55 }} />}
+              onChange={(e) => onSearch(e.target.value)}
+              placeholder={searchPlaceholder}
+              style={{ flex: "1 1 220px", minWidth: 160, maxWidth: 300 }}
+            />
+          )}
+          {filters}
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          {count != null && <span style={{ fontSize: 12.5, opacity: 0.65, whiteSpace: "nowrap" }}>{count} résultat{count > 1 ? "s" : ""}</span>}
+          {action}
+        </div>
       </div>
       {showCards ? (
         <div className="table-cards">
